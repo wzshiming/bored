@@ -58,14 +58,15 @@ func scriptedProxy(t *testing.T, script ...exchange) (address string, result <-c
 
 func socks5Hop(t *testing.T, address string) permuteproxy.Network {
 	t.Helper()
-	hop, err := newHop(&net.Dialer{}, address)
+	hop, err := newHop(t.Context(), &net.Dialer{}, address)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := hop.(socks5Network); !ok {
+	network, ok := hop.(socks5Network)
+	if !ok {
 		t.Fatalf("the hop is a %T, want a socks5Network", hop)
 	}
-	return hop
+	return network
 }
 
 const (
@@ -197,7 +198,7 @@ func TestSOCKS5DialEndsWithContextWithoutDeadlines(t *testing.T) {
 			_, err := io.Copy(io.Discard, far)
 			drained <- err
 		}()
-		hop, err := newHop(pipeDialer{noDeadlines{near}}, "socks5://192.0.2.9:1080")
+		hop, err := newHop(t.Context(), pipeDialer{noDeadlines{near}}, "socks5://192.0.2.9:1080")
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -3,6 +3,7 @@ package metrics
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/netip"
 	"sync"
 	"sync/atomic"
@@ -123,6 +124,24 @@ func (r *Registry) Disconnect(id uint64) error {
 		return fmt.Errorf("connection %d not found", id)
 	}
 	return entry.conn.Close()
+}
+
+// Reset has every statistic start anew from zero, but the numbers of the connections that are open, and forgets the
+// targets without any. The connections go on, as those opened now.
+func (r *Registry) Reset() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := time.Now()
+	r.since = now
+	r.eachCounter(func(count *counter) { count.reset(r.lastTick) })
+	for _, entry := range r.live {
+		entry.count.reset(r.lastTick)
+		entry.started = now
+	}
+	for _, rule := range r.rules {
+		maps.DeleteFunc(rule.targets, func(_ targetKey, count *counter) bool { return count.active.Load() == 0 })
+		rule.targetsEvicted = 0
+	}
 }
 
 // Run samples the transfer rates every tickInterval until ctx is done.

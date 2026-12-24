@@ -184,4 +184,5 @@ api:                                # REST, below /apis/
   enabled: true
   listen: 127.0.0.1:9091
   token: secret                     # Authorization: Bearer secret; needed unless listen is of this machine alone
-  endpoints: [status, connections, disconnect, trace, lists, hosts_files] # each is off unless named
+  # Each is off unless named.
+  endpoints: [status, connections, disconnect, trace, lists, hosts_files, refresh, reset]

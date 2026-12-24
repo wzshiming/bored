@@ -15,7 +15,6 @@ import (
 	"github.com/wzshiming/bored/internal/engine/probe"
 	"github.com/wzshiming/bored/internal/geoip"
 	"github.com/wzshiming/bored/internal/lib/capture"
-	"github.com/wzshiming/bored/internal/lib/dial"
 	"github.com/wzshiming/bored/internal/lib/entry"
 	"github.com/wzshiming/bored/internal/lib/process"
 	"github.com/wzshiming/bored/internal/lib/virtual"
@@ -25,6 +24,7 @@ import (
 	"github.com/wzshiming/bored/internal/tproxy"
 	"github.com/wzshiming/bored/internal/tun"
 	"github.com/wzshiming/bored/internal/ways/route"
+	"github.com/wzshiming/bridge/chain"
 	"github.com/wzshiming/netflow/netset"
 
 	// Every network and layer permuteproxy bundles, so a way hop may be any permuteproxy URI.
@@ -79,9 +79,9 @@ type Engine struct {
 	sockets outbound.Sockets
 	// epoch counts the times one could not and was closed: a hop that keeps its connection, as one over quic does, would
 	// serve nothing until it noticed.
-	epoch dial.Epoch
+	epoch chain.Epoch
 	// chains keeps the connections to the servers of the ways through the reloads that leave them as they are.
-	chains dial.Chains
+	chains chain.Chains
 	// tunRoutes are the destinations the TUN captures, which the sockets of the runtime are kept out of.
 	tunRoutes tun.LiveRoutes
 	// fake is the pool of the fake addresses of the captures, whose addresses the dials of every way translate.

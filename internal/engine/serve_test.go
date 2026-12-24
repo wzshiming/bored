@@ -139,6 +139,22 @@ func TestAPIIsServedWhereTheConfigTells(t *testing.T) {
 		}
 	}
 
+	// They are read again when asked, those of a name there is none of are not found.
+	if err := os.WriteFile(hostsFile, []byte("10.0.0.2 nas.lan\n10.0.0.3 tv.lan\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]int{
+		"/apis/hosts-files/lan/refresh": http.StatusNoContent, "/apis/hosts-files/ads/refresh": http.StatusNotFound,
+		"/apis/lists/ads/refresh": http.StatusNoContent, "/apis/lists/lan/refresh": http.StatusNotFound,
+	} {
+		if code, answer := do(http.MethodPost, path, "secret", ""); code != want {
+			t.Fatalf("%s = %d %s, want %d", path, code, answer, want)
+		}
+	}
+	if _, answer := do(http.MethodGet, "/apis/hosts-files", "secret", ""); !strings.Contains(answer, `"entries":2`) {
+		t.Fatalf("the hosts files read again = %s, want two entries", answer)
+	}
+
 	// A connection through the proxy is told, and closed when asked.
 	echo := startEchoServer(t)
 	connection, err := socks5.NewDialer("socks5://" + app.Status().Rules[0].Address)
@@ -153,6 +169,10 @@ func TestAPIIsServedWhereTheConfigTells(t *testing.T) {
 	if _, err := client.Write([]byte("x")); err != nil {
 		t.Fatal(err)
 	}
+	// Once it is back, none of it is under way.
+	if _, err := io.ReadFull(client, make([]byte, 1)); err != nil {
+		t.Fatal(err)
+	}
 	var open []struct {
 		ID   uint64 `json:"id"`
 		Rule string `json:"rule"`
@@ -165,6 +185,12 @@ func TestAPIIsServedWhereTheConfigTells(t *testing.T) {
 	}
 	if len(open) != 1 || open[0].Rule != "a" {
 		t.Fatalf("connections = %+v", open)
+	}
+	if code, body := do(http.MethodPost, "/apis/stats/reset", "secret", ""); code != http.StatusNoContent {
+		t.Fatalf("reset = %d %s", code, body)
+	}
+	if _, body := do(http.MethodGet, "/apis/connections", "secret", ""); !strings.Contains(body, `"up":0,"down":0`) {
+		t.Fatalf("the connection after the reset = %s, want it without traffic", body)
 	}
 	path := "/apis/connections/" + strconv.FormatUint(open[0].ID, 10)
 	if code, body := do(http.MethodDelete, path, "secret", ""); code != http.StatusNoContent {

@@ -107,6 +107,14 @@ func TestManagerReadsAFileOnceUnchanged(t *testing.T) {
 		t.Fatalf("logged %d loads, want the one read", got)
 	}
 
+	// But by Refresh.
+	if !m.Refresh("corp") || reads.Load() != 2 {
+		t.Fatalf("Refresh read the file %d times in all, want it read again", reads.Load()-1)
+	}
+	if m.Refresh("none") || (*Manager)(nil).Refresh("corp") {
+		t.Error("Refresh found a list there is none of")
+	}
+
 	// Of the same size, but changed later.
 	if err := os.WriteFile(file, []byte("corp.exampl2\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -116,7 +124,7 @@ func TestManagerReadsAFileOnceUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.Configure(config)
-	if got := reads.Load(); got != 2 || !has(m.Get("corp"), "corp.exampl2") {
+	if got := reads.Load(); got != 3 || !has(m.Get("corp"), "corp.exampl2") {
 		t.Fatalf("a changed file was not read again: %d reads", got)
 	}
 

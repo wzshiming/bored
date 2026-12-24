@@ -63,7 +63,20 @@ func fake(traced *request) Runtime {
 			}
 			return object{"path": []int{2, 0}}, nil
 		},
-		NotFound: errNoWay,
+		RefreshList:       only("ads"),
+		RefreshHostsFiles: only("lan"),
+		Reset:             func() {},
+		NotFound:          errNoWay,
+	}
+}
+
+// only fails for every name but known.
+func only(known string) func(string) error {
+	return func(name string) error {
+		if name != known {
+			return fmt.Errorf("no such one: %s", name)
+		}
+		return nil
 	}
 }
 
@@ -90,6 +103,14 @@ func TestAPI(t *testing.T) {
 		{"POST", "/apis/routes/trace", `{"way":"a"}`, "", 400, "no address"},
 		{"POST", "/apis/routes/trace", `{"rule":"a","address":"x.example"}`, "", 400, "unknown field"},
 		{"POST", "/apis/routes/trace", `{`, "", 400, `"error"`},
+		{"POST", "/apis/lists/ads/refresh", "", "", 204, ""},
+		{"POST", "/apis/lists/lan/refresh", "", "", 404, "no such one: lan"},
+		{"POST", "/apis/hosts-files/lan/refresh", "", "", 204, ""},
+		{"POST", "/apis/hosts-files/ads/refresh", "", "", 404, "no such one: ads"},
+		{"POST", "/apis/lists/ads/refresh", "", "cross-site", 403, ""},
+		{"GET", "/apis/lists/ads/refresh", "", "", 405, ""},
+		{"POST", "/apis/stats/reset", "", "", 204, ""},
+		{"POST", "/apis/stats/reset", "", "cross-site", 403, ""},
 		{"GET", "/apis/nothing", "", "", http.StatusNotFound, ""},
 	} {
 		request := httptest.NewRequest(test.method, test.path, strings.NewReader(test.body))
@@ -142,6 +163,8 @@ func TestEndpointsAreServedByName(t *testing.T) {
 		config.EndpointTrace:       {"POST", "/apis/routes/trace"},
 		config.EndpointLists:       {"GET", "/apis/lists"},
 		config.EndpointHostsFiles:  {"GET", "/apis/hosts-files"},
+		config.EndpointRefresh:     {"POST", "/apis/lists/ads/refresh"},
+		config.EndpointReset:       {"POST", "/apis/stats/reset"},
 	}
 	for _, enabled := range config.AllEndpoints {
 		handler := New(fake(nil), config.API{Endpoints: []string{enabled}})

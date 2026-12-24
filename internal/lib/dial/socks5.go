@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/wzshiming/bored/internal/lib/await"
+	"github.com/wzshiming/bridge"
+	"github.com/wzshiming/bridge/chain"
 	"github.com/wzshiming/netflow/addrport"
 	"github.com/wzshiming/permuteproxy"
 	"github.com/wzshiming/permuteproxy/protocols/socks5"
@@ -85,6 +87,51 @@ func asSOCKS5(uri permuteproxy.Chain) *socks5Client {
 	return client
 }
 
+// newHop builds the client of the proxy URL address over previous, as chain.Hop does, but for a SOCKS5 proxy with the
+// layer of socks5Layers. A previous that cannot bind datagram sockets leaves those of the client to the system. The hop
+// closes once ctx ends.
+func newHop(ctx context.Context, previous bridge.Dialer, address string) (bridge.Dialer, error) {
+	uri, err := permuteproxy.ParseURI(address)
+	if err != nil {
+		return nil, err
+	}
+	client := asSOCKS5(uri)
+	if client == nil {
+		return chain.Hop(ctx, previous, address)
+	}
+	engine := permuteproxy.ClientEngine{Base: hopBase{previous}}
+	if _, ok := previous.(bridge.ListenPacketConfig); ok {
+		engine.Local = engine.Base
+	}
+	network, err := engine.Client(uri)
+	if err != nil {
+		return nil, err
+	}
+	if closer, ok := network.(io.Closer); ok {
+		context.AfterFunc(ctx, func() { closer.Close() })
+	}
+	return socks5Network{Network: network, client: client}, nil
+}
+
+// hopBase is the dialer before a hop as the network the hop is reached over.
+type hopBase struct{ bridge.Dialer }
+
+func (b hopBase) Listen(ctx context.Context, network, address string) (net.Listener, error) {
+	listen, ok := b.Dialer.(bridge.ListenConfig)
+	if !ok {
+		return nil, fmt.Errorf("%T could not listen: %w", b.Dialer, permuteproxy.ErrUnsupported)
+	}
+	return listen.Listen(ctx, network, address)
+}
+
+func (b hopBase) ListenPacket(ctx context.Context, network, address string) (net.PacketConn, error) {
+	listen, ok := b.Dialer.(bridge.ListenPacketConfig)
+	if !ok {
+		return nil, fmt.Errorf("%T could not listen packet: %w", b.Dialer, permuteproxy.ErrUnsupported)
+	}
+	return listen.ListenPacket(ctx, network, address)
+}
+
 // newSOCKS5Client is the client scheme, socks5 or socks5h, tells with the options of its layer.
 func newSOCKS5Client(scheme string, opts permuteproxy.Options) *socks5Client {
 	return &socks5Client{username: opts[socks5.KeyUsername], password: opts[socks5.KeyPassword], resolve: scheme == "socks5"}
@@ -118,14 +165,6 @@ func (n socks5Network) DialContext(ctx context.Context, network, address string)
 		return nil, fmt.Errorf("socks5: %T is not an association", packets)
 	}
 	return &socks5Conn{socks5Association: association, peer: peer}, nil
-}
-
-// Close releases what the hop holds.
-func (n socks5Network) Close() error {
-	if closer, ok := n.Network.(io.Closer); ok {
-		return closer.Close()
-	}
-	return nil
 }
 
 // socks5Conn is an association with a peer Write sends to; Read reads the datagrams of any.
