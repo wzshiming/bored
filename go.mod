@@ -6,7 +6,7 @@ require (
 	github.com/klauspost/compress v1.20.5
 	github.com/prometheus/client_golang v1.24.1
 	github.com/wzshiming/anyproxy v0.10.0
-	github.com/wzshiming/bridge v0.15.0
+	github.com/wzshiming/bridge v0.15.1-0.20261224131229-e2508d870c5b
 	github.com/wzshiming/cmux v0.6.0
 	github.com/wzshiming/hostmatcher v0.0.4
 	github.com/wzshiming/httpproxy v0.7.1

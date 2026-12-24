@@ -32,10 +32,10 @@ type Options struct {
 	// that is a channel of this process has it. What a route of action direct, or no_proxy, lets through is not its.
 	Channel bridge.Dialer
 	// Epoch, unless nil, changes when the sockets of Base leave this machine another way.
-	Epoch *dial.Epoch
+	Epoch *chain.Epoch
 	// Chains, unless nil, keeps the chains through the hops for the dialers built next, and ChainKey tells them from those of
 	// other dialers: it differs for any other Base, Channel or CountHop.
-	Chains   *dial.Chains
+	Chains   *chain.Chains
 	ChainKey string
 	// CountHop, unless nil, counts the traffic of each hop, by its index in Tree.
 	CountHop dial.HopWrapper

@@ -110,7 +110,7 @@ func (s *assembly) serves(r rule) string {
 // capture. It is its way, what that names included, whether a capture runs, whichever, and the resolvers its way resolves
 // by. All but a forward, which follows neither, fold in the no-proxy list and the udp options, as do those that resolve,
 // whose queries go by them; a capture folds in the fake addresses it serves, what it answers DNS by and the settings its
-// flows share. The hops that did not change, nor their place, stay connected all the same, see dial.Chains.
+// flows share. The hops that did not change, nor their place, stay connected all the same, see chain.Chains.
 func (s *assembly) leaves(r rule) string {
 	conf, resolvers := s.conf, ways.Resolvers(r.Way)
 	parts := []any{r.WayName, r.Way, r.Target.Virtual(), s.transparent}
