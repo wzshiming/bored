@@ -29,8 +29,8 @@ type TUN struct {
 	// default, such as a LAN's or a VPN's, would keep them.
 	StrictRoutes bool `yaml:"strict_routes,omitempty" json:"strict_routes,omitempty"`
 	// Stack chooses what terminates the captured flows: gvisor, a gVisor netstack for TCP, UDP and ICMP, or mixed, the
-	// system's TCP, through a listener on the TUN's address, with UDP and ICMP in gVisor; mixed needs
-	// an address with a peer; empty means gvisor.
+	// system's TCP, through a listener on the TUN's address, with ICMP and what of UDP needs it in gVisor; mixed needs
+	// an address with a peer; empty means mixed, or gvisor when no address has a peer.
 	Stack string `yaml:"stack,omitempty" json:"stack,omitempty"`
 	// DNS names the resolver of dns.resolvers the TUN answers the queries it captures by; empty means dns.default. The
 	// queries of one with neither a way nor direct go through ForwardWay.

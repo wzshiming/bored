@@ -37,7 +37,7 @@ func Check(c config.TUN, field string, families config.IP) error {
 			continue
 		}
 		kept = true
-		if prefixed.Bits() <= family.PeerBits {
+		if hasPeer(prefixed) {
 			peered = true
 		}
 	}
@@ -59,4 +59,9 @@ func Check(c config.TUN, field string, families config.IP) error {
 		return fmt.Errorf("%s.stack %q needs an address of a family ip keeps whose subnet holds another, as an IPv4 one of /30 or wider or an IPv6 one of /126 or wider; stack %q needs none", field, c.Stack, config.StackGVisor)
 	}
 	return capture.CheckRules(field, c.Rules, c.Sets, config.Default().TUN.Rules)
+}
+
+// hasPeer tells whether the subnet of address holds another usable address, a peer the mixed stack needs.
+func hasPeer(address netip.Prefix) bool {
+	return address.Bits() <= ip.FamilyOf(!address.Addr().Is6()).PeerBits
 }

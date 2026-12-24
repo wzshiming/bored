@@ -1,7 +1,6 @@
 package tun
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -101,15 +100,18 @@ func (tun *ttTUN) apply(plan Plan) (bool, error) {
 
 func TestTUNServesTheConfiguredStack(test *testing.T) {
 	for _, scenario := range []struct {
-		stack string
-		want  systun.Stack
+		name, stack string
+		addresses   []string
+		want        systun.Stack
 	}{
-		{stack: "", want: systun.StackGVisor},
-		{stack: config.StackGVisor, want: systun.StackGVisor},
-		{stack: config.StackMixed, want: systun.StackMixed},
+		{name: "default", want: systun.StackMixed},
+		{name: "default with a peer in one family", addresses: []string{"10.0.0.1/32", "fd00::1/126"}, want: systun.StackMixed},
+		{name: "default without a peer", addresses: []string{"10.0.0.1/31", "fd00::1/128"}, want: systun.StackGVisor},
+		{name: "gvisor", stack: config.StackGVisor, want: systun.StackGVisor},
+		{name: "mixed", stack: config.StackMixed, want: systun.StackMixed},
 	} {
-		test.Run(cmp.Or(scenario.stack, "default"), func(test *testing.T) {
-			tun := ttServe(test, Options{Plan: PlanOf(config.TUN{Stack: scenario.stack}, capture.Facts{})})
+		test.Run(scenario.name, func(test *testing.T) {
+			tun := ttServe(test, Options{Plan: PlanOf(config.TUN{Stack: scenario.stack, Addresses: scenario.addresses}, capture.Facts{})})
 			if tun.served.Stack != scenario.want {
 				test.Fatalf("served the TUN with stack %q, want %q", tun.served.Stack, scenario.want)
 			}
