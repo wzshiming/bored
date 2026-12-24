@@ -41,7 +41,7 @@ func Listen(conf config.UDP, opts Options) netflow.PacketListener {
 		return blocked(opts.Name)
 	case conf.Mode == config.UDPModeDirect || !opts.HasWay:
 		if conf.NAT == config.UDPNATSymmetric {
-			return accounted{PacketListener: udpflow.Proxied(opts.Base, udpflow.ProxiedOptions{Symmetric: true, IdleTimeout: idle}), account: opts.Account}
+			return accounted{PacketListener: proxied(opts.Base, udpflow.ProxiedOptions{Symmetric: true, IdleTimeout: idle}), account: opts.Account}
 		}
 		return accounted{PacketListener: opts.Direct, account: opts.Account}
 	}
@@ -49,7 +49,7 @@ func Listen(conf config.UDP, opts Options) netflow.PacketListener {
 	// shunts per destination, the environment too, has UDP symmetric by default to follow it.
 	symmetric := opts.Forks || conf.NAT == config.UDPNATSymmetric ||
 		conf.NAT == "" && (chain.OnlyProxy != nil || chain.NoProxy != nil || opts.Shunted)
-	return udpflow.Proxied(opts.Dialer, udpflow.ProxiedOptions{Symmetric: symmetric, IdleTimeout: idle})
+	return proxied(opts.Dialer, udpflow.ProxiedOptions{Symmetric: symmetric, IdleTimeout: idle})
 }
 
 // accounted gives each UDP session one socket from PacketListener, accounted by account unless nil.
