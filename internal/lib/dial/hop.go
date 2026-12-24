@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/bridge"
 	"github.com/wzshiming/netflow/addrport"
 	"github.com/wzshiming/permuteproxy"
@@ -77,11 +78,16 @@ func newHop(previous bridge.Dialer, address string) (permuteproxy.Network, error
 	if err != nil {
 		return nil, err
 	}
+	client := asSOCKS5(uri)
 	engine := permuteproxy.ClientEngine{Base: hopBase{previous}}
 	if _, ok := previous.(bridge.ListenPacketConfig); ok {
 		engine.Local = engine.Base
 	}
-	return engine.Client(uri)
+	network, err := engine.Client(uri)
+	if err != nil || client == nil {
+		return network, err
+	}
+	return socks5Network{Network: network, client: client}, nil
 }
 
 // hopBase is the dialer before a hop as the network the hop is reached over.
@@ -106,8 +112,14 @@ func (b hopBase) ListenPacket(ctx context.Context, network, address string) (net
 // holdConn is inner, a net.PacketConn too when inner can address any destination, which calls release once closed.
 func holdConn(inner net.Conn, release func()) net.Conn {
 	held := &heldConn{Conn: inner, release: sync.OnceFunc(release)}
-	if _, connected := inner.(*net.UDPConn); connected {
+	switch conn := inner.(type) {
+	case *net.UDPConn:
 		return held
+	case *net.UnixConn:
+		// It has the methods of a net.PacketConn even as a stream, whose copies they would hide.
+		if conn.LocalAddr().Network() == "unix" {
+			return held
+		}
 	}
 	if packet, ok := inner.(net.PacketConn); ok {
 		return &heldFullConeConn{heldConn: held, packets: packets{packet}}
@@ -156,6 +168,7 @@ func (p packets) WriteToAddrPort(b []byte, addr netip.AddrPort) (int, error) {
 }
 
 type heldPacketConn struct {
+	await.Reader
 	net.PacketConn
 	packets
 	release func()
@@ -163,7 +176,7 @@ type heldPacketConn struct {
 
 // HoldPacketConn is inner, which calls release once closed.
 func HoldPacketConn(inner net.PacketConn, release func()) net.PacketConn {
-	return &heldPacketConn{PacketConn: inner, packets: packets{inner}, release: sync.OnceFunc(release)}
+	return &heldPacketConn{Reader: await.Of(inner), PacketConn: inner, packets: packets{inner}, release: sync.OnceFunc(release)}
 }
 
 func (c *heldPacketConn) ReadFrom(b []byte) (int, net.Addr, error) { return c.packets.ReadFrom(b) }

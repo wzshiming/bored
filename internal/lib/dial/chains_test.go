@@ -2,6 +2,8 @@ package dial
 
 import (
 	"context"
+	"net"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -75,5 +77,26 @@ func TestAChainLastsAsLongAsWhatExtendsIt(t *testing.T) {
 			t.Fatal("the trunk ended while it is used")
 		}
 		endAfter()
+	}
+}
+
+// A stream over a Unix socket is held as a stream, so that a copy goes to it as it goes to a TCP conn.
+func TestHoldConnOfAUnixStream(t *testing.T) {
+	listener, err := net.Listen("unix", filepath.Join(t.TempDir(), "s"))
+	if err != nil {
+		t.Skip(err)
+	}
+	defer listener.Close()
+	conn, err := net.Dial("unix", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	released := false
+	held := holdConn(conn, func() { released = true })
+	if _, ok := held.(net.PacketConn); ok {
+		t.Errorf("a stream is held as a %T, a net.PacketConn", held)
+	}
+	if held.Close(); !released {
+		t.Error("the hop is not released with the conn")
 	}
 }
