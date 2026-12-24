@@ -1,0 +1,187 @@
+# Programs are pointed at these. One port tells the protocols apart.
+proxies:
+- name: office                      # what the status, the metrics and the log call it
+  enabled: true                     # default true
+  listen: 127.0.0.1:8080            # host:port, or virtual://NAME for a channel inside the process
+  protocols:                        # default http, socks5, socks4 and ssh; and ss once a cipher is set
+  - type: http                      # each may have a username, password and cipher of its own
+    username: web
+    password: secret
+  - type: socks5
+  - type: socks4
+  - type: ssh
+  - type: ss
+    cipher: aes-256-gcm
+    password: secret
+  username: user                    # asked by each protocol that has none of its own; default none
+  password: secret
+  forward_way: office               # the way to go out by; without it, from this machine
+- name: remote
+  listen: 127.0.0.1:1080
+  listen_way: bastion               # listens on the server at the end of this way instead of here
+  protocols: [{type: ss}]
+  cipher: aes-256-gcm
+  password: secret
+
+# Each of these leads to one target.
+forwards:
+- name: db
+  enabled: true                     # default true
+  listen: 127.0.0.1:5432
+  forward: db.example.com:5432      # dialled from where the way ends
+  forward_way: office
+- name: web                         # port 8000 of the bastion leads to a host behind it
+  listen: 0.0.0.0:8000
+  listen_way: bastion
+  forward: 10.0.0.6:80
+  forward_way: bastion
+
+# Captures the traffic of this machine by a network interface. Needs administrator privileges.
+tun:
+  enabled: false                    # default false
+  forward_way: office
+  name: jumpway0                    # default jumpway0 on Linux, JumpWay on Windows; macOS picks a utunN
+  addresses: [198.18.0.1/30, "fd00:6a77:7761::1/64"] # the default
+  mtu: 9000                         # default 9000
+  stack: gvisor                     # default gvisor; or mixed, the TCP of the system
+  strict_routes: false              # Linux: wins over narrower routes, such as those of a LAN or a VPN
+  rules:                            # the first that matches decides; default these, without @office
+  - ->@fake_ip                      # keep it first for dns.fake_ip
+  - pass->@office
+  - pass->@reserved,@local,@no_proxy
+  - tcp
+  - udp
+  sets:                             # what the rules name after @
+  - name: office
+    networks: [10.8.0.0/16, 192.0.2.10]
+  dns: corp                         # the resolver that answers the captured queries; default dns.default
+
+# Captures the traffic of this machine by the packet filter. Alone, or beside the TUN.
+tproxy:
+  enabled: false                    # default false
+  forward_way: office
+  backend: ""                       # default that of the system: pf, iptables, nftables or windivert
+  rules:                            # the default; pass:udp<-41641 goes before them, for the tunnels of Tailscale
+  - pass<-@tun_addresses            # leaves to the TUN what the system routes into it, while it runs
+  - ->@fake_ip
+  - udp->53                         # DNS to any server
+  - tcp->53
+  - pass->@reserved,@local,@no_proxy
+  - reject->@ip_off                 # the addresses of the family that ip turns off
+  - tcp
+  - udp
+  sets: []
+  dns: corp
+
+# Both are for tun and tproxy.
+ip:                                 # false refuses the family, and leaves it out of the DNS answers
+  ipv4: {enabled: true}
+  ipv6: {enabled: true}
+
+# How traffic goes out.
+ways:
+- name: office
+  hops:                             # nearest to the destination first; this machine dials the last
+  - [hk, jp]                        # a hop is a list of servers or URLs, which share its connections
+  dns: corp                         # resolves the domains before they are dialled; default the last server does
+  routes:                           # each connection takes the first that matches; the rest leaves after the hops
+  - match: {geoip: [cn, private]}   # a country, or private for addresses that are not on the Internet
+    action: direct                  # from this machine
+  - match: {list: [ads]}
+    action: reject
+  - match: {domain: ["*.corp.example.com"]}
+    forward_way: bastion            # goes on by another way, its routes and its dns
+  - match:                          # every kind that is given has to match, by one of its values
+      domain: [example.jp, "*.example.jp"]
+      ip: [203.0.113.0/24]
+      port: ["443", 8000-8999]
+      network: [tcp]                # tcp or udp
+      protocol: [tls, http]         # tls, http, http2, ssh, socks4, socks5, quic or unknown
+      source: [192.168.1.0/24]
+      asn: ["13335"]
+      process: [curl, /usr/bin/ssh] # of this machine, by name or path
+    hops: [[jp]]                    # through the hops above, then these, which may fork again
+    routes:
+    - match:
+        not: [{network: [udp]}]
+        and: [{port: ["22"]}, {domain: ["*.example.jp"]}]
+        or: [{port: ["80"]}, {port: ["22"]}]
+      action: reject
+- name: bastion
+  hops: [["ssh://user@bastion.example.com:22"]]
+
+servers:
+- name: hk
+  urls: ["socks5://user:secret@hk.example.com:1080"]
+- name: jp
+  urls: ["http://jp1.example.com:8080", "ss://aes-256-gcm:secret@jp2.example.com:8388"]
+ssh_config:                         # the hosts of an OpenSSH config are servers as well
+  enabled: false                    # default false
+  file: ~/.ssh/config               # the default
+
+# Leaves from this machine whatever the way, except by a forward.
+no_proxy:
+  list: [localhost, 127.0.0.0/8, .local, "*.lan"]
+  from_env: [NO_PROXY]
+  from_file: [./no_proxy.txt]       # a file, or a URL that is downloaded
+
+# How the captured UDP is carried and, once mode is set, that of SOCKS5 clients.
+udp:
+  mode: proxy                       # default proxy, by the way; direct or block
+  nat: ""                           # default as fits; full-cone or symmetric
+  idle: 60s                         # default 60s
+
+dns:
+  default: corp                     # answers for tun and tproxy when they name none
+  resolvers:
+  - name: corp
+    servers: ["tls://1.1.1.1", "tls://dns.example.com:853?sni=dns.example.com", "tcp://8.8.8.8", "udp://9.9.9.9:53"]
+    forward_way: office             # default the way of what asks
+    idle: 10s                       # default 10s
+    hosts:                          # answered before the servers, as is what follows
+      nas.lan: [192.168.1.10]
+      "*.dev.example.com": [127.0.0.1, "::1"]
+    hosts_files:
+    - file: ./hosts
+    - url: https://example.com/hosts
+      download: {direct: true}
+    system_hosts: false             # default false
+  - name: local
+    servers: ["192.168.1.1:53"]
+    direct: true                    # asked from this machine, not by a way
+  fake_ip:                          # tun and tproxy answer with addresses that stand for the domain
+    enabled: false                  # default false
+    ranges: [198.19.0.0/16, "fd00:6a77:7761:1::/64"] # the default
+    filter: ["*.lan", "*.local"]    # answered by the servers; default the names of local networks and the like
+
+# What the routes match by.
+lists:
+- name: ads
+  entries: [ads.example.com, "keyword:tracker", "full:a.example.com", "!good.example.com", 203.0.113.7]
+  sources:
+  - file: ./ads.txt
+    format: text                    # default told by the content; text, abp, autoproxy, clash, singbox, geosite, geoip
+  - url: https://example.com/geosite.dat
+    format: geosite
+    options: {code: [category-ads-all]}
+    download: {forward_way: office, interval: 12h}
+geoip:
+  enabled: true                     # default true
+  country: sapics-geolite2-country  # the default
+  asn: sapics-origin-asn            # the default
+  resolve_domains: true             # default true: a domain matches by its addresses as well
+  download: {forward_way: office}   # default at the pace of each database
+
+# What is given by URL, unless it has a download of its own.
+download:
+  forward_way: office               # default from this machine
+  interval: 24h                     # default 24h, at least 1h
+
+metrics:                            # Prometheus, at /metrics
+  enabled: true                     # default true once it has an address
+  listen: 127.0.0.1:9090
+api:                                # REST, below /apis/
+  enabled: true
+  listen: 127.0.0.1:9091
+  token: secret                     # Authorization: Bearer secret; needed unless listen is of this machine alone
+  endpoints: [status, connections, disconnect, trace, lists, hosts_files] # each is off unless named

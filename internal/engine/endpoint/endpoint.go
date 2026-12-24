@@ -1,0 +1,120 @@
+// Package endpoint serves HTTP where the configuration tells to, as the metrics and the API are.
+package endpoint
+
+import (
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/lib/handover"
+	"github.com/wzshiming/bored/internal/lib/log"
+)
+
+// Server serves HTTP at one address after another; the zero value serves nothing.
+type Server struct {
+	mu sync.Mutex
+	// at is the address it serves at, "" for none, and key what it serves there by.
+	at, key string
+	server  *http.Server
+	// handler is what answers the requests, of the moment.
+	handler atomic.Pointer[http.Handler]
+	stopped bool
+}
+
+// address is where at is served, "" once it is off.
+func address(at config.Endpoint) string {
+	if !at.IsEnabled() {
+		return ""
+	}
+	return at.Listen.String()
+}
+
+// Release stops serving unless s serves at at, for a rule or another endpoint that takes the address over.
+func (s *Server) Release(at config.Endpoint) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.at != address(at) {
+		s.close()
+	}
+}
+
+// Serve serves handler, called name in the log and the errors, where at tells, unless it does already. key differs for
+// another handler, which takes the place of the one before while the address, and the requests under way, go on.
+func (s *Server) Serve(name string, at config.Endpoint, key string, handler func() http.Handler) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.stopped {
+		return nil
+	}
+	if s.server != nil && s.at == address(at) {
+		if s.key != key {
+			next := handler()
+			s.handler.Store(&next)
+			s.key = key
+		}
+		return nil
+	}
+	s.close()
+	if !at.IsEnabled() {
+		return nil
+	}
+	listener, err := net.Listen("tcp", at.Listen.String())
+	if err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	first := handler()
+	s.handler.Store(&first)
+	current := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*s.handler.Load()).ServeHTTP(w, r) })
+	server := &http.Server{Handler: guardLoopback(listener.Addr(), current), ReadHeaderTimeout: 10 * time.Second}
+	s.at, s.key, s.server = address(at), key, server
+	// The port may be one the system chose.
+	log.Info("Serve the "+name, "address", listener.Addr().String())
+	go func() {
+		if err := server.Serve(handover.Listener(listener)); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error(err, "Serve the "+name, "address", at.Listen.String())
+		}
+	}()
+	return nil
+}
+
+// Stop stops serving for good.
+func (s *Server) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopped = true
+	s.close()
+}
+
+// close stops serving. Call it with mu held.
+func (s *Server) close() {
+	if s.server != nil {
+		s.server.Close()
+	}
+	s.at, s.key, s.server = "", "", nil
+}
+
+// guardLoopback refuses, when address is of this machine alone, the requests for the name of another: a web site whose
+// name is made to resolve to loopback (DNS rebinding) would otherwise read where this machine connects to.
+func guardLoopback(address net.Addr, handler http.Handler) http.Handler {
+	if tcp, ok := address.(*net.TCPAddr); !ok || !tcp.IP.IsLoopback() {
+		return handler
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = strings.Trim(r.Host, "[]")
+		}
+		if _, err := netip.ParseAddr(host); err != nil && host != "" && !strings.EqualFold(host, "localhost") {
+			http.Error(w, "host "+r.Host+" is not allowed", http.StatusForbidden)
+			return
+		}
+		handler.ServeHTTP(w, r)
+	})
+}
