@@ -21,7 +21,7 @@ require (
 	github.com/wzshiming/sshd v0.5.0
 	github.com/wzshiming/sshproxy v0.9.0
 	github.com/wzshiming/tproxy v0.0.0-20261224133931-e25a1540c432
-	github.com/wzshiming/tun v0.0.0-20261223070531-d7a7a66032e3
+	github.com/wzshiming/tun v0.0.0-20261224141012-1d200b4c0ee2
 	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0

@@ -83,8 +83,8 @@ github.com/wzshiming/tproxy v0.0.0-20261224133931-e25a1540c432 h1:lPvdPsNeD18My+
 github.com/wzshiming/tproxy v0.0.0-20261224133931-e25a1540c432/go.mod h1:X/gdNju7LtC4YnCa/7VVNvQ+4z/PX+/7+PXbRSdB30w=
 github.com/wzshiming/trie v0.4.0 h1:djOmioql3Zkd1DoUhj5AbQghW3K4o+lvPl4uL2Gi0no=
 github.com/wzshiming/trie v0.4.0/go.mod h1:c9thxXTh4KcGkejt4sUsO4c5GUmWpxeWzOJ7AZJaI+8=
-github.com/wzshiming/tun v0.0.0-20261223070531-d7a7a66032e3 h1:1NRvUyqRO/tfsUoCck4E6TWWxXAv6CDhqHFuF35nFf8=
-github.com/wzshiming/tun v0.0.0-20261223070531-d7a7a66032e3/go.mod h1:ad8MwaYiiyEJp9M8hJejCstr1RZU8PbyxLzP1ZYHgms=
+github.com/wzshiming/tun v0.0.0-20261224141012-1d200b4c0ee2 h1:za1G3XePLmH5IRspR0sVgheNPcZGKEkUJ1oZnlcUGzk=
+github.com/wzshiming/tun v0.0.0-20261224141012-1d200b4c0ee2/go.mod h1:ad8MwaYiiyEJp9M8hJejCstr1RZU8PbyxLzP1ZYHgms=
 github.com/wzshiming/windivert v0.0.0-20261209073724-555dcabf92a6 h1:M30iIL+FOddWMiddPII/inW3IDR9WC0i/hgWKNs1VsY=
 github.com/wzshiming/windivert v0.0.0-20261209073724-555dcabf92a6/go.mod h1:JMzxJ/GxP2ee/ERZ9YuYRzJw+txkNR7xMhLlL6RDS5Q=
 github.com/wzshiming/wintun v0.0.0-20261106175824-f7950ee936b8 h1:BrzLikummkbS6StgDYAJRlIe2z7sbbBpkYgi54elh8M=
