@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # One job per OS runs vet, the unit tests and both privileged capture e2e runs, so Go is set up once and the race build is reused.
+  go:
+    name: go (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    timeout-minutes: 25
+    env:
+      EXE: ${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+      # The Windows runner already runs elevated; elsewhere the e2e binary, and bored with it, runs as root, so no run ever prompts.
+      SUDO: ${{ matrix.os != 'windows-latest' && 'sudo -n' || '' }}
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    # No file is excluded by the e2e tag, so this vets all `go vet ./...` does plus the e2e tests.
+    - name: Vet
+      run: go vet -tags e2e ./...
+
+    # The steps below run even when an earlier one failed, so one run reports every failure.
+    - name: Test
+      if: ${{ !cancelled() }}
+      run: go test ./... -race -count=1
+
+    - name: Build
+      if: ${{ !cancelled() }}
+      env:
+        CGO_ENABLED: "0"
+      run: go build ./...
+
+    - name: Verify go.mod
+      if: ${{ !cancelled() && runner.os == 'Linux' }}
+      run: go mod tidy -diff
+
+    # The e2e tests run bored in a process of its own, the one BORED names; both report the races they see.
+    - name: Build e2e
+      id: e2e
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        go build -race -o "$RUNNER_TEMP/bored$EXE" ./cmd/bored
+        go test -c -race -tags e2e -o "$RUNNER_TEMP/capture-e2e.test$EXE" ./e2e
+
+    - name: TUN capture
+      if: ${{ !cancelled() && steps.e2e.outcome == 'success' }}
+      shell: bash
+      run: |
+        set -o pipefail
+        $SUDO env BORED="$RUNNER_TEMP/bored$EXE" JUMPWAY_TUN_E2E=1 "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 6m -test.run '^TestE2E' | tee "$RUNNER_TEMP/tun-e2e.log"
+        for test in TestE2ETUNCaptureThroughRule TestE2ETUNUDPThroughRule; do
+          grep -qF -- "--- PASS: $test (" "$RUNNER_TEMP/tun-e2e.log" || { echo "::error::$test did not pass"; exit 1; }
+        done
+
+    # A redirected connection arrives as inbound traffic from the address of its destination, which the runner's firewall would drop.
+    - name: Disable the firewall (Windows)
+      if: ${{ !cancelled() && steps.e2e.outcome == 'success' && runner.os == 'Windows' }}
+      shell: pwsh
+      run: Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False
+
+    # The capture runs in bored, which the test starts with the privileges it has itself.
+    - name: TPROXY capture
+      if: ${{ !cancelled() && steps.e2e.outcome == 'success' }}
+      shell: bash
+      run: |
+        set -o pipefail
+        $SUDO env BORED="$RUNNER_TEMP/bored$EXE" JUMPWAY_TPROXY_E2E=1 "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 6m -test.run '^TestE2ETPROXY' | tee "$RUNNER_TEMP/tproxy-e2e.log"
+        for test in TestE2ETPROXYCaptureThroughRule TestE2ETPROXYUDPThroughRule; do
+          grep -qF -- "--- PASS: $test (" "$RUNNER_TEMP/tproxy-e2e.log" || { echo "::error::$test did not pass"; exit 1; }
+        done
+
+    # Needs root to listen before another user does.
+    - name: Listen after root (macOS)
+      if: ${{ !cancelled() && runner.os == 'macOS' }}
+      run: |
+        set -o pipefail
+        dir=$(mktemp -d /tmp/handover.XXXXXX) && chmod 755 "$dir"
+        go test -c -o "$dir/handover.test" ./internal/lib/handover
+        cd "$dir" && $SUDO ./handover.test -test.v -test.timeout 2m | tee "$RUNNER_TEMP/handover.log"
+        grep -qF -- "--- PASS: TestAnotherUserListensOnceRootIsDone (" "$RUNNER_TEMP/handover.log" || { echo "::error::TestAnotherUserListensOnceRootIsDone did not pass"; exit 1; }
+
+    # The captures by one way: the TPROXY capture and the TUN side by side; each alone and both against every kind of
+    # traffic, which must all go by the way; and a real Chrome gathering WebRTC candidates, whose public address must be
+    # the one the server of the way answers STUN with; and on Linux the connections of the runtime while they take each
+    # other's place. It runs with the defaults, with the TUN's
+    # other stack, mixed, and on Linux with the other TPROXY backend, nftables.
+    - name: Transparent proxy
+      if: ${{ !cancelled() && steps.e2e.outcome == 'success' }}
+      shell: bash
+      run: |
+        set -o pipefail
+        variants=(default JUMPWAY_E2E_TUN_STACK=mixed)
+        if [ "$RUNNER_OS" = Linux ]; then
+          command -v nft || { sudo apt-get update -q && sudo apt-get install -y -q nftables; }
+          variants+=(JUMPWAY_E2E_TPROXY_BACKEND=nftables)
+        fi
+        failed=0
+        for variant in "${variants[@]}"; do
+          echo "=== $variant"
+          log="$RUNNER_TEMP/transparent-e2e-${variant#*=}.log"
+          vars=(BORED="$RUNNER_TEMP/bored$EXE" JUMPWAY_TUN_E2E=1 JUMPWAY_TPROXY_E2E=1)
+          if [ "$variant" != default ]; then vars+=("$variant"); fi
+          $SUDO env "${vars[@]}" "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 10m -test.run '^TestE2ETransparent' | tee "$log" || failed=1
+          tests=(TestE2ETransparentAutoThroughRule TestE2ETransparentNoLeak TestE2ETransparentRejectsDisabledFamily TestE2ETransparentWebRTC)
+          if [ "$RUNNER_OS" = Linux ]; then tests+=(TestE2ETransparentSwitchKeepsConnections); fi
+          for test in "${tests[@]}"; do
+            grep -qF -- "--- PASS: $test (" "$log" || { echo "::error::$test did not pass with $variant"; failed=1; }
+          done
+        done
+        exit "$failed"
+
+    - name: Network state
+      if: ${{ failure() && runner.os != 'Windows' }}
+      run: |
+        if [ "$RUNNER_OS" = "Linux" ]; then
+          ip addr; ip route; ip -6 route; ip rule
+          sudo iptables-save || true; sudo nft list ruleset || true
+        else
+          ifconfig; netstat -rn; sudo pfctl -s all || true
+        fi
+
+    - name: Network state (Windows)
+      if: ${{ failure() && runner.os == 'Windows' }}
+      shell: pwsh
+      run: |
+        route print
+        ipconfig /all
