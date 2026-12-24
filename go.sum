@@ -45,8 +45,8 @@ github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
 github.com/wzshiming/anyproxy v0.10.0 h1:XXw5xz1sviFfS1srxRNfjKIYb+6d8g/PO7GcWniUaJE=
 github.com/wzshiming/anyproxy v0.10.0/go.mod h1:ipQBT4xZ48I/AHeNrLa2Vnv5+kYulQJB3kguZLMlN0s=
-github.com/wzshiming/bridge v0.15.1-0.20261224135625-7c88630fa097 h1:xkqpMWbOkzGcZ5NRxDYLvDMLVGbVDarSdmBwc2g4eLE=
-github.com/wzshiming/bridge v0.15.1-0.20261224135625-7c88630fa097/go.mod h1:v8EdRNTi6g2FZcNE1S95pypLy+YC+eaxsJhhXSFoKSQ=
+github.com/wzshiming/bridge v0.15.1-0.20261224141649-fd7d82d9e751 h1:MuOiOM0yuMxyYV+slyUOLjZmzzawrWP6SdtjxOWLjO8=
+github.com/wzshiming/bridge v0.15.1-0.20261224141649-fd7d82d9e751/go.mod h1:v8EdRNTi6g2FZcNE1S95pypLy+YC+eaxsJhhXSFoKSQ=
 github.com/wzshiming/bsbf v0.0.0-20261214085723-64290e412c34 h1:ZhwlrX3hTA1GSXWkTLLbqXlBXIv96sWCDg3KeuBDsrg=
 github.com/wzshiming/bsbf v0.0.0-20261214085723-64290e412c34/go.mod h1:IuWwrXpdEynfSvLp2xlO21WAHj6br/6viw/Ldj4+MZ4=
 github.com/wzshiming/cmux v0.6.0 h1:i34f+hji3t4EMCzlrh5EWABAgqGiLR4KUDeBJMYZQJg=
