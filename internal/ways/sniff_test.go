@@ -501,6 +501,75 @@ func TestSniffedStreamKeepsTheOrderAcrossTheSwitch(test *testing.T) {
 	}
 }
 
+// TestSniffedStreamCopies checks io.Copy to and from a sniffed stream, which takes the conn dialled once there is one: what
+// it copied before the switch comes first, and either end is passed on.
+func TestSniffedStreamCopies(test *testing.T) {
+	target := newGatedTarget(test)
+	conn := target.dial(test)
+	payload := bytes.Repeat([]byte("0123456789abcdef!"), 100_000)
+	client, clientSide := net.Pipe()
+	up := make(chan error, 1)
+	go func() {
+		n, err := io.Copy(conn, clientSide)
+		if err == nil && n != int64(len(payload)) {
+			err = fmt.Errorf("copied %d bytes, want %d", n, len(payload))
+		}
+		if err == nil {
+			err = conn.(interface{ CloseWrite() error }).CloseWrite()
+		}
+		up <- err
+	}()
+	var received bytes.Buffer
+	down := make(chan error, 1)
+	go func() {
+		_, err := io.Copy(&received, conn)
+		down <- err
+	}()
+	go func() {
+		client.Write(payload)
+		client.Close()
+	}()
+	time.Sleep(20 * time.Millisecond)
+	close(target.gate)
+	remote := target.accept(test)
+	got := readAll(test, remote)
+	if err := <-up; err != nil {
+		test.Fatal(err)
+	}
+	if want := append([]byte(sniffRequest), payload...); !bytes.Equal(got, want) {
+		test.Fatalf("the target read %d bytes, want the %d copied in their order", len(got), len(want))
+	}
+	remote.Write(payload)
+	remote.Close()
+	if err := <-down; err != nil || !bytes.Equal(received.Bytes(), payload) {
+		test.Fatalf("the client read %d bytes, %v, want %d", received.Len(), err, len(payload))
+	}
+}
+
+// TestSniffedStreamCopiesEndWithTheDial checks that copies of a stream whose dial fails end with its error.
+func TestSniffedStreamCopiesEndWithTheDial(test *testing.T) {
+	failure := errors.New("refused")
+	d := sniffDialer{Dialer: failingDialer{failure}, needs: func(context.Context, string, string) bool { return true }}
+	conn, err := d.DialContext(context.Background(), "tcp", "192.0.2.1:80")
+	if err != nil {
+		test.Fatal(err)
+	}
+	defer conn.Close()
+	io.WriteString(conn, sniffRequest)
+	if _, err := io.Copy(io.Discard, conn); !errors.Is(err, failure) {
+		test.Fatalf("the copy from the stream ends with %v, want %v", err, failure)
+	}
+	if _, err := io.Copy(conn, bytes.NewReader([]byte("more"))); !errors.Is(err, failure) {
+		test.Fatalf("the copy to the stream ends with %v, want %v", err, failure)
+	}
+}
+
+type failingDialer struct{ err error }
+
+func (d failingDialer) DialContext(context.Context, string, string) (net.Conn, error) {
+	return nil, d.err
+}
+
 // TestSniffedStreamKeepsTheWritesOfConcurrentWritersWhole checks writers that write at once across the switch: each
 // write reaches the target whole, and those of a writer in their order.
 func TestSniffedStreamKeepsTheWritesOfConcurrentWritersWhole(test *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/netip"
 	"runtime"
+	"slices"
 	"sync/atomic"
 
 	"github.com/wzshiming/bored/config"
@@ -84,8 +85,12 @@ func deviceOf(c config.TUN) systun.Config {
 	return device
 }
 
-// stackOf is the stack c chooses, the default one when it chooses none.
+// stackOf is the stack c chooses, the default one when it chooses none, or gvisor when no address has the peer the
+// default one needs.
 func stackOf(c config.TUN) systun.Stack {
+	if c.Stack == "" && !slices.ContainsFunc(deviceOf(c).Addresses, hasPeer) {
+		return systun.StackGVisor
+	}
 	return systun.Stack(cmp.Or(c.Stack, config.Default().TUN.Stack))
 }
 

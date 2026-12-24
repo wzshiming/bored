@@ -122,7 +122,7 @@ func wrapConns(opts Options, m netflow.Handler) netflow.Handler {
 	if opts.WrapConn == nil && opts.DNSReply == nil {
 		return m
 	}
-	return netflow.WrapConnHandler(m, func(f netflow.Flow, conn net.Conn) net.Conn {
+	return wrapHandler(m, func(f netflow.Flow, conn net.Conn) net.Conn {
 		if opts.WrapConn != nil {
 			conn = opts.WrapConn(conn)
 		}

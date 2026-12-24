@@ -27,9 +27,9 @@ func Default() *Config {
 				"tcp",
 				"udp",
 			},
-			// It moved TCP faster than mixed on Windows and macOS, and about as fast on Linux, in the Benchmarks workflow,
-			// and serves a TUN whatever its addresses.
-			Stack: StackGVisor,
+			// It took less CPU and memory than gvisor on every system in the Transparent proxy benchmarks, at about the
+			// throughput of it, but for a single TCP upload on Windows, which gvisor moved about twice as fast.
+			Stack: StackMixed,
 		},
 		TPROXY: TPROXY{
 			Rules: []string{

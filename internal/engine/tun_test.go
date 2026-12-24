@@ -136,9 +136,9 @@ func TestFingerprintsTellWhatAChangeConcerns(test *testing.T) {
 		{name: "tun: no_proxy with a way that resolves", before: list(tunOn, resolves), after: list(noProxy), changed: append([]string{"tun"}, others...)},
 		{name: "tun: udp", before: list(tunOn), after: list(direct), changed: []string{"alpha", "beta", "tun"}},
 		{name: "tun: settings", before: list(tunOn), after: list(mtu), changed: []string{"tun"}, restarts: true},
-		{name: "tun: stack", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackMixed }), changed: []string{"tun"}, restarts: true},
-		// The empty stack is gvisor: naming it changes nothing.
-		{name: "tun: default stack named", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackGVisor })},
+		{name: "tun: stack", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackGVisor }), changed: []string{"tun"}, restarts: true},
+		// The empty stack is mixed: naming it changes nothing.
+		{name: "tun: default stack named", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackMixed })},
 		// The rules change in the TUN that runs.
 		{name: "tun: rules", before: list(tunOn), after: list(tunRules)},
 		{name: "tun: another way", before: list(tunOn, tunWay("one")), after: list(tunWay("two")), changed: []string{"tun"}},
@@ -726,7 +726,7 @@ func TestTUNServesTheConfiguredStack(test *testing.T) {
 		stack string
 		want  systun.Stack
 	}{
-		{stack: "", want: systun.StackGVisor},
+		{stack: "", want: systun.StackMixed},
 		{stack: config.StackGVisor, want: systun.StackGVisor},
 		{stack: config.StackMixed, want: systun.StackMixed},
 	} {

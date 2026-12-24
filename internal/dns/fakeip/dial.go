@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/netflow"
 	"github.com/wzshiming/netflow/addrport"
 )
@@ -109,7 +110,7 @@ func PacketListener(l netflow.PacketListener, pool func() *Pool) netflow.PacketL
 		if err != nil {
 			return nil, err
 		}
-		return &packetConn{PacketConn: conn, ctx: ctx, pool: pool, opened: pool()}, nil
+		return &packetConn{Reader: await.Of(conn), PacketConn: conn, ctx: ctx, pool: pool, opened: pool()}, nil
 	})
 }
 
@@ -119,6 +120,7 @@ const maxTranslations = 1024
 
 // packetConn is a socket of PacketListener.
 type packetConn struct {
+	await.Reader
 	net.PacketConn
 	// ctx is that of the socket, which ends with its session.
 	ctx  context.Context

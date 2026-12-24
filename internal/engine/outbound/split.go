@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/bridge"
 	"github.com/wzshiming/netflow"
 	"github.com/wzshiming/netflow/addrport"
@@ -74,8 +75,10 @@ type escapePacketConn struct {
 	split            splitEscape
 	network, address string
 
-	mu                          sync.Mutex
-	conn                        net.PacketConn
+	mu   sync.Mutex
+	conn net.PacketConn
+	// reader is that of conn, set with it.
+	reader                      await.Reader
 	closed                      bool
 	readDeadline, writeDeadline time.Time
 	// opened is closed once conn is set or the session closed.
@@ -115,7 +118,7 @@ func (c *escapePacketConn) open(destination net.Addr) error {
 		conn.Close()
 		return err
 	}
-	c.conn = conn
+	c.conn, c.reader = conn, await.Of(conn)
 	close(c.opened)
 	return nil
 }
@@ -175,6 +178,14 @@ func (c *escapePacketConn) ReadFromAddrPort(p []byte) (int, netip.AddrPort, erro
 		return 0, netip.AddrPort{}, err
 	}
 	return addrport.ReadFrom(conn, p)
+}
+
+// WaitRead waits until a read would not block, see datagram.Waiter; errors.ErrUnsupported where the socket cannot tell.
+func (c *escapePacketConn) WaitRead() error {
+	if _, err := c.awaited(); err != nil {
+		return err
+	}
+	return c.reader.WaitRead()
 }
 
 // awaited is the socket once it is open.

@@ -1,6 +1,7 @@
 package capture
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/wzshiming/netflow"
+	"github.com/wzshiming/netflow/addrport"
 	"github.com/wzshiming/netflow/handler/dns"
 )
 
@@ -125,3 +127,66 @@ func TestHandlerRefusesTheFlowsOfTheDisabledFamilyAtOnce(test *testing.T) {
 		})
 	}
 }
+
+// The conn a wrapped UDP flow accepts tells when it has a datagram as the one below the wrapper does, and keeps the
+// datagrams and the close of the wrapper.
+func TestWrapHandlerKeepsTheWaitOfAUDPConn(test *testing.T) {
+	failure := errors.New("waited")
+	for _, scenario := range []struct {
+		name string
+		conn func(flow *ttFlow) net.Conn
+		want error
+	}{
+		{name: "tells", conn: func(flow *ttFlow) net.Conn {
+			return ttWaitingConn{&ttSessionConn{flow: flow, closed: make(chan struct{})}, failure}
+		}, want: failure},
+		{name: "cannot tell", conn: func(flow *ttFlow) net.Conn {
+			return &ttSessionConn{flow: flow, closed: make(chan struct{})}
+		}, want: errors.ErrUnsupported},
+	} {
+		test.Run(scenario.name, func(test *testing.T) {
+			flow := ttNewFlow("udp", "192.0.2.1:443")
+			flow.conn = scenario.conn(flow)
+			flow.replies = make(chan []byte, 1)
+			wraps := &ttWraps{}
+			served := false
+			wrapHandler(netflow.HandlerFunc(func(_ context.Context, f netflow.Flow) {
+				served = true
+				uf, ok := netflow.AsUDP(f)
+				if !ok {
+					test.Fatalf("the handler is given a %T, want a UDP flow", f)
+				}
+				conn, err := uf.AcceptUDP()
+				if err != nil {
+					test.Fatal(err)
+				}
+				defer conn.Close()
+				if err := conn.(interface{ WaitRead() error }).WaitRead(); !errors.Is(err, scenario.want) {
+					test.Fatalf("the wait ends with %v, want %v", err, scenario.want)
+				}
+				b := make([]byte, 1500)
+				n, source, err := addrport.ReadFrom(conn, b)
+				if err != nil || !bytes.Equal(b[:n], flow.query) || source != flow.target {
+					test.Fatalf("read %q from %v, %v, want the query from %v", b[:n], source, err, flow.target)
+				}
+				if _, err := addrport.WriteTo(conn, []byte("reply"), source); err != nil {
+					test.Fatal(err)
+				}
+				if got := <-flow.replies; string(got) != "reply" {
+					test.Fatalf("the client is sent %q", got)
+				}
+			}), func(_ netflow.Flow, conn net.Conn) net.Conn { return wraps.wrap(conn) }).ServeFlow(test.Context(), flow.typed())
+			if wrapped := wraps.all(); !served || len(wrapped) != 1 || !wrapped[0].closed.Load() {
+				test.Fatalf("served %v, wrapped %d times, want the one wrapped conn closed", served, len(wrapped))
+			}
+		})
+	}
+}
+
+// ttWaitingConn is a session that waits for a datagram with the result err.
+type ttWaitingConn struct {
+	*ttSessionConn
+	err error
+}
+
+func (conn ttWaitingConn) WaitRead() error { return conn.err }

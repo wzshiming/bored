@@ -267,6 +267,16 @@ func (c *namedPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	return c.UDPConn.WriteToUDPAddrPort(p, target)
 }
 
+// WriteToAddrPort writes as WriteTo does to an IP address, without a *net.UDPAddr for it; see package addrport.
+func (c *namedPacketConn) WriteToAddrPort(p []byte, addr netip.AddrPort) (int, error) {
+	return c.UDPConn.WriteToUDPAddrPort(p, addr)
+}
+
+// ReadFromAddrPort reads as ReadFrom does, without a *net.UDPAddr for the source; see package addrport.
+func (c *namedPacketConn) ReadFromAddrPort(p []byte) (int, netip.AddrPort, error) {
+	return c.UDPConn.ReadFromUDPAddrPort(p)
+}
+
 // lookup is addr in the family of the socket.
 func (c *namedPacketConn) lookup(addr net.Addr) (netip.AddrPort, error) {
 	if addr == nil {
