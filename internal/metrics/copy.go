@@ -62,7 +62,7 @@ func unwrap[T any](v T) (counted conns, inner T) {
 
 // countedCopy copies src to dst until EOF, as io.Copy does, and counts in from what it reads and in to what it
 // writes, either of which may be empty: src and dst are what from and to read from and write to, or the reader and
-// writer of the copy themselves. It reads into a buffer of its own, and counts each read and write as it comes. When
+// writer of the copy themselves. It reads into a buffer of a copyReader, and counts each read and write as it comes. When
 // dst is a *net.TCPConn that splices from src, and a read fills the buffer, as those of a bulk transfer do, it lets dst
 // splice from src what src has received already, while that is more than a buffer, and counts each splice once it is
 // through: a splice that waits for no more than src has keeps the counts as live as the reads do.
@@ -74,22 +74,11 @@ func countedCopy(to conns, dst io.Writer, from conns, src io.Reader) (written in
 			received = receivedBy(src)
 		}
 	}
-	small := copyBuffers.Get().(*[]byte)
-	defer copyBuffers.Put(small)
-	// buffer is small, or, where nothing splices, one of bulkBuffers from a read that filled it until one that would fit in
-	// small.
-	buffer := small
-	release := func() {
-		if buffer != small {
-			bulkBuffers.Put(buffer)
-			buffer = small
-		}
-	}
-	defer release()
+	reader := newCopyReader(src, received == nil)
+	defer reader.release()
 	limited := &io.LimitedReader{R: src}
-	bulk := false
 	for {
-		if received != nil && bulk {
+		if received != nil && reader.bulk {
 			if pending := received(); pending >= copyBufferSize {
 				limited.N = min(int64(pending), spliceChunkMax)
 				size, err := splicer.ReadFrom(limited)
@@ -103,10 +92,10 @@ func countedCopy(to conns, dst io.Writer, from conns, src io.Reader) (written in
 				continue
 			}
 		}
-		read, readErr := src.Read(*buffer)
-		if read > 0 {
+		data, readErr := reader.read()
+		if read := len(data); read > 0 {
 			from.recordCopied(int64(read), true)
-			wrote, writeErr := dst.Write((*buffer)[:read])
+			wrote, writeErr := dst.Write(data)
 			if wrote < 0 || wrote > read {
 				wrote = 0
 				if writeErr == nil {
@@ -122,18 +111,75 @@ func countedCopy(to conns, dst io.Writer, from conns, src io.Reader) (written in
 				return written, io.ErrShortWrite
 			}
 		}
-		bulk = read >= len(*small)
-		if !bulk {
-			release()
-		} else if buffer == small && received == nil {
-			buffer = bulkBuffers.Get().(*[]byte)
-		}
 		if readErr != nil {
 			if readErr == io.EOF {
 				return written, nil
 			}
 			return written, readErr
 		}
+	}
+}
+
+// copyReader reads what countedCopy copies through a buffer, one of copyBuffers or, where the copy cannot splice, one of
+// bulkBuffers from a read that filled it until one that would fit in the former. It holds the buffer from a read of a
+// socket to the next alone: a conn that waits for its peer, as most of those open do at any time, holds none.
+type copyReader struct {
+	src io.Reader
+	// socket reads src where it is a socket that tells when it has something, else nil.
+	socket *socketReader
+	// grows tells that reads in bulk take one of bulkBuffers.
+	grows bool
+	// bulk tells that the last read filled one of copyBuffers.
+	bulk bool
+	// buffer is the buffer held, of pool, nil for none.
+	buffer *[]byte
+	pool   *sync.Pool
+}
+
+func newCopyReader(src io.Reader, grows bool) *copyReader {
+	r := &copyReader{src: src, grows: grows}
+	if splices(src) {
+		r.socket = newSocketReader(src.(net.Conn), r.take, r.release)
+	}
+	return r
+}
+
+// read reads once, into a buffer that is the caller's until the next read.
+func (r *copyReader) read() (data []byte, err error) {
+	var n int
+	if r.socket != nil {
+		r.release()
+		n, err = r.socket.read()
+	} else {
+		n, err = r.src.Read(r.take())
+	}
+	if n > 0 {
+		data = (*r.buffer)[:n]
+	}
+	r.bulk = n >= copyBufferSize
+	return data, err
+}
+
+// take is the buffer for the next read, the one held if it is of the size the read takes.
+func (r *copyReader) take() []byte {
+	pool := &copyBuffers
+	if r.grows && r.bulk {
+		pool = &bulkBuffers
+	}
+	if r.pool != pool {
+		r.release()
+	}
+	if r.buffer == nil {
+		r.buffer, r.pool = pool.Get().(*[]byte), pool
+	}
+	return *r.buffer
+}
+
+// release gives the buffer held back.
+func (r *copyReader) release() {
+	if r.buffer != nil {
+		r.pool.Put(r.buffer)
+		r.buffer, r.pool = nil, nil
 	}
 }
 

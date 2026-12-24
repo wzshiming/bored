@@ -31,6 +31,14 @@ func init() {
 	anyproxy.Register("ss", newShadowsocksServeConn)
 }
 
+// noBuffers is the BytesPool of the servers that relay between the conn of a client and one dialled, both counted: such
+// conns copy by themselves, and the two buffers lent for each connection would lie idle as long as it lasts. io.CopyBuffer
+// makes one for a copy that does need it.
+type noBuffers struct{}
+
+func (noBuffers) Get() []byte { return nil }
+func (noBuffers) Put([]byte)  {}
+
 type serveConnFunc func(net.Conn)
 
 func (serve serveConnFunc) ServeConn(conn net.Conn) {
@@ -59,7 +67,7 @@ func newHTTPServeConn(ctx context.Context, scheme, address string, conf *anyprox
 	if conf.Dialer != nil {
 		server.ProxyDial = conf.Dialer.DialContext
 	}
-	server.BytesPool = conf.BytesPool
+	server.BytesPool = noBuffers{}
 	return serveConnFunc(func(conn net.Conn) {
 		// httpproxy serves each connection itself now; a copy per connection carries the client's address.
 		server := server.Server
@@ -90,7 +98,7 @@ func newSOCKS5ServeConn(ctx context.Context, scheme, address string, conf *anypr
 			ListenBindAcceptTimeout:   template.ListenBindAcceptTimeout,
 			HandshakeTimeout:          template.HandshakeTimeout,
 			Logger:                    template.Logger,
-			BytesPool:                 template.BytesPool,
+			BytesPool:                 noBuffers{},
 		}
 		if listenPacket != nil {
 			var target net.PacketConn
@@ -132,7 +140,7 @@ func newSOCKS4ServeConn(ctx context.Context, scheme, address string, conf *anypr
 			ListenBindAcceptTimeout: template.ListenBindAcceptTimeout,
 			HandshakeTimeout:        template.HandshakeTimeout,
 			Logger:                  template.Logger,
-			BytesPool:               template.BytesPool,
+			BytesPool:               noBuffers{},
 		}
 		server.ServeConn(conn)
 	}), patterns, nil

@@ -3,7 +3,6 @@ package forwards
 import (
 	"context"
 	"errors"
-	"io"
 	"net"
 
 	"github.com/wzshiming/bored/config"
@@ -38,9 +37,7 @@ func pipe(ctx context.Context, client, remote net.Conn) {
 	defer stop()
 	done := make(chan bool, 2)
 	copyConn := func(dst, src net.Conn) {
-		buffer := dial.Buffers.Get()
-		_, err := io.CopyBuffer(dst, src, buffer)
-		dial.Buffers.Put(buffer)
+		_, err := dial.Copy(dst, src)
 		halfClosed := false
 		if closer, ok := dst.(interface{ CloseWrite() error }); ok && err == nil {
 			halfClosed = closer.CloseWrite() == nil

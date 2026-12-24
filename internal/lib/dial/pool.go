@@ -1,6 +1,9 @@
 package dial
 
-import "sync"
+import (
+	"io"
+	"sync"
+)
 
 // bufferSize is the size of the buffers that copy a connection's data.
 const bufferSize = 32 * 1024
@@ -30,4 +33,17 @@ var Buffers = &bytesPool{
 			return make([]byte, bufferSize)
 		},
 	},
+}
+
+// Copy copies src to dst until EOF, as io.Copy does. It takes one of Buffers unless one of them copies by itself, as the
+// conns that are counted do.
+func Copy(dst io.Writer, src io.Reader) (int64, error) {
+	_, from := src.(io.WriterTo)
+	_, to := dst.(io.ReaderFrom)
+	var buffer []byte
+	if !from && !to {
+		buffer = Buffers.Get()
+		defer Buffers.Put(buffer)
+	}
+	return io.CopyBuffer(dst, src, buffer)
 }

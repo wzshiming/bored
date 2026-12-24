@@ -12,6 +12,7 @@ import (
 
 	"github.com/wzshiming/bored/config"
 	"github.com/wzshiming/bored/internal/dns/fakeip"
+	"github.com/wzshiming/bored/internal/lib/dial"
 	"github.com/wzshiming/bored/internal/ways/route"
 	"github.com/wzshiming/bridge"
 	"github.com/wzshiming/netflow"
@@ -289,7 +290,59 @@ func newSniffedStream(ctx context.Context, dialer bridge.Dialer, network, addres
 		}
 		buffer.relay(conn, remote)
 	})}).ServeFlow(ctx, flow)
-	return c
+	return &sniffedStream{sniffedConn: c, buffer: buffer}
+}
+
+// sniffedStream is the conn of a sniffed TCP dial. A copy to or from it goes on as one of the conn dialled as soon as it
+// can, which splices where that conn does.
+type sniffedStream struct {
+	*sniffedConn
+	buffer *streamBuffer
+}
+
+// WriteTo copies what the conn dialled reads to w until EOF.
+func (c *sniffedStream) WriteTo(w io.Writer) (int64, error) {
+	remote, err := c.dialledConn()
+	if err != nil {
+		return 0, err
+	}
+	return dial.Copy(w, remote)
+}
+
+// ReadFrom copies r to the conn until EOF: through Write until the stream switched, then to the conn dialled.
+func (c *sniffedStream) ReadFrom(r io.Reader) (int64, error) {
+	written, to, err := c.copyUntilSwitched(r)
+	if to == nil {
+		return written, err
+	}
+	n, err := dial.Copy(to, r)
+	return written + n, err
+}
+
+// copyUntilSwitched copies r to the conn until the stream switched, and returns the conn dialled then, or nil at EOF and
+// with an error.
+func (c *sniffedStream) copyUntilSwitched(r io.Reader) (written int64, to net.Conn, err error) {
+	buf := relayBuffers.Get().(*[]byte)
+	defer relayBuffers.Put(buf)
+	for {
+		if to := c.buffer.switchedTo(); to != nil {
+			return written, to, nil
+		}
+		n, readErr := r.Read(*buf)
+		if n > 0 {
+			m, err := c.Write((*buf)[:n])
+			written += int64(m)
+			if err != nil {
+				return written, nil, err
+			}
+		}
+		if readErr == io.EOF {
+			return written, nil, nil
+		}
+		if readErr != nil {
+			return written, nil, readErr
+		}
+	}
 }
 
 // newSniffedDatagrams returns the conn of a UDP dial of address, one destination of a session, that dialer dials once
@@ -498,6 +551,20 @@ func (s *streamBuffer) push(b []byte) (int, error) {
 			return n, err
 		}
 	}
+}
+
+// switchedTo is the conn dialled once the stream switched and the writes before are through, nil until then.
+func (s *streamBuffer) switchedTo() net.Conn {
+	s.mu.Lock()
+	switched := s.switched
+	s.mu.Unlock()
+	if !switched {
+		return nil
+	}
+	// Behind a write that the switch found partly buffered, as in push.
+	s.writing.Lock()
+	defer s.writing.Unlock()
+	return s.to
 }
 
 // end ends what the client writes: the conn dialled is told once the relay wrote all of it, or at once if the stream
