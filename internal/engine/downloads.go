@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/wzshiming/bored/config"
@@ -80,6 +81,24 @@ func (a *Engine) listStatuses() []lists.Status {
 // hostsFileStatuses are the states of the hosts files of the resolvers and of their downloads.
 func (a *Engine) hostsFileStatuses() []lists.Status {
 	return withDownloads(a.hostsFiles.Status(), func(name string) []download.Status { return a.downloads.Status(groupHosts + name) })
+}
+
+// refreshList reads the files of the list called name again, and has its URLs downloaded again, without waiting for it.
+func (a *Engine) refreshList(name string) error {
+	if !a.lists.Refresh(name) {
+		return fmt.Errorf("no such list: %s", name)
+	}
+	a.downloads.Refresh(groupLists + name)
+	return nil
+}
+
+// refreshHostsFiles is refreshList of the hosts files of the resolver called name.
+func (a *Engine) refreshHostsFiles(name string) error {
+	if !a.hostsFiles.Refresh(name) {
+		return fmt.Errorf("no such resolver with hosts files: %s", name)
+	}
+	a.downloads.Refresh(groupHosts + name)
+	return nil
 }
 
 // withDownloads is statuses with the state of the downloads of their sources, by the name of each.

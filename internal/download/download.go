@@ -90,10 +90,17 @@ type job struct {
 	// target is without its Check, which checks holds with those of the other targets of the file.
 	target value.Target
 	stop   context.CancelFunc
+	// now has it downloaded without waiting for when it is due.
+	now chan struct{}
 
 	mu     sync.Mutex
 	checks []func(content []byte) error
-	status Status
+	// status is without Loading, which what follows tells: asked, that it is to be downloaded at once; fetching, that it
+	// is being downloaded; and unread, how many of its files were told of and not read yet.
+	status   Status
+	asked    bool
+	fetching bool
+	unread   int
 }
 
 // New returns a Manager that downloads nothing until Configure.
@@ -136,10 +143,13 @@ func (m *Manager) sync() {
 	for _, group := range value.Sorted(m.demanded) {
 		share(files, group.targets)
 	}
+	// interrupted are the files whose download is under way, or was asked for: the job that takes over does it.
+	interrupted := map[string]bool{}
 	for file, j := range m.jobs {
 		if f := files[file]; f == nil || !reflect.DeepEqual(f.target, j.target) {
 			j.stop()
 			delete(m.jobs, file)
+			interrupted[file] = j.underWay()
 		}
 	}
 	for file, f := range files {
@@ -150,9 +160,9 @@ func (m *Manager) sync() {
 			continue
 		}
 		ctx, stop := context.WithCancel(context.Background())
-		j := &job{target: f.target, stop: stop, checks: f.checks}
+		j := &job{target: f.target, stop: stop, checks: f.checks, now: make(chan struct{}, 1)}
 		j.status.Updated = readMeta(file).Checked
-		j.status.Loading = !time.Now().Before(j.due())
+		j.asked = interrupted[file] || !time.Now().Before(j.due())
 		m.jobs[file] = j
 		m.running.Go(func() { m.run(ctx, j) })
 	}
@@ -210,6 +220,20 @@ func (m *Manager) Status(name string) []Status {
 	return all
 }
 
+// Refresh has the targets of the group called name downloaded again now, without waiting for it.
+func (m *Manager) Refresh(name string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return
+	}
+	for _, t := range m.group(name) {
+		if j := m.jobs[t.File]; j != nil {
+			j.ask()
+		}
+	}
+}
+
 // group are the targets of the group called name. Call it with mu held.
 func (m *Manager) group(name string) []value.Target {
 	if targets, ok := m.plan.Groups[name]; ok {
@@ -232,13 +256,60 @@ func (m *Manager) Close() {
 func (j *job) get() Status {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	return j.status
+	status := j.status
+	status.Loading = j.asked || j.fetching || j.unread != 0
+	return status
 }
 
-func (j *job) update(change func(*Status)) {
+// underWay tells whether j is being downloaded, or is to be at once.
+func (j *job) underWay() bool {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	change(&j.status)
+	return j.asked || j.fetching
+}
+
+// ask has j downloaded at once, or again once the download under way ended.
+func (j *job) ask() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.asked = true
+	select {
+	case j.now <- struct{}{}:
+	default:
+	}
+}
+
+// begin tells that j is being downloaded, which answers all who asked until now.
+func (j *job) begin() {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.asked, j.fetching = false, true
+	select {
+	case <-j.now:
+	default:
+	}
+}
+
+// end tells how the download of j ended, and when, unless with err. Its file is unread until the function it returns is
+// called, when changed.
+func (j *job) end(now time.Time, changed bool, err error) (read func()) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.fetching = false
+	if err != nil {
+		j.status.Error = err.Error()
+		return nil
+	}
+	j.status.Updated, j.status.Error = now, ""
+	if !changed {
+		return nil
+	}
+	j.unread++
+	return sync.OnceFunc(func() {
+		j.mu.Lock()
+		defer j.mu.Unlock()
+		j.unread--
+	})
 }
 
 // due is when j is downloaded next: at once when it never was.
@@ -252,37 +323,39 @@ func (j *job) due() time.Time {
 // run keeps the file of j no older than its interval, until ctx ends.
 func (m *Manager) run(ctx context.Context, j *job) {
 	next, failures := j.due(), 0
+	if j.underWay() {
+		next = time.Time{}
+	}
 	for {
 		timer := time.NewTimer(time.Until(next))
 		select {
 		case <-ctx.Done():
 			timer.Stop()
 			return
+		case <-j.now:
+			timer.Stop()
+			// Who asks does not put the next try off.
+			failures = 0
 		case <-timer.C:
 		}
-		j.update(func(status *Status) { status.Loading = true })
+		j.begin()
 		changed, err := m.fetch(ctx, j)
 		if ctx.Err() != nil {
 			return
 		}
-		loaded := func() { j.update(func(status *Status) { status.Loading = false }) }
+		now := time.Now()
+		changed = changed && m.options.Changed != nil
+		read := j.end(now, changed, err)
 		if err != nil {
 			log.Error(err, "Download", "url", j.target.URL, "way", j.target.Way)
-			j.update(func(status *Status) { status.Error = err.Error() })
-			next = time.Now().Add(min(m.retry<<min(failures, 16), j.target.Interval))
+			next = now.Add(min(m.retry<<min(failures, 16), j.target.Interval))
 			failures++
-			loaded()
 			continue
 		}
-		now := time.Now()
-		j.update(func(status *Status) { status.Updated, status.Error = now, "" })
 		failures, next = 0, now.Add(j.target.Interval)
 		log.Info("Download", "url", j.target.URL, "way", j.target.Way, "changed", changed)
-		if changed && m.options.Changed != nil {
-			// It is loaded once it was read.
-			m.options.Changed(loaded)
-		} else {
-			loaded()
+		if changed {
+			m.options.Changed(read)
 		}
 	}
 }
