@@ -12,8 +12,21 @@ import (
 
 // Address is where something listens or a forward leads to: host:port, or virtual://NAME for the in-process channel
 // NAME, by which an entry of the runtime reaches another without a port. The host is never left out: 127.0.0.1:8080
-// is of this machine alone, and 0.0.0.0:8080 or [::]:8080 listen on every address of it.
+// is of this machine alone, and 0.0.0.0:8080 or [::]:8080 listen on every address of it. That of an Endpoint is a
+// host:port, or unix://PATH for the unix socket PATH, which nothing else listens at or leads to.
 type Address string
+
+// UnixScheme starts an Address that is a unix socket.
+const UnixScheme = "unix://"
+
+// Unix is the path of the unix socket a is, empty for one that is none.
+func (a Address) Unix() string {
+	path, ok := strings.CutPrefix(string(a), UnixScheme)
+	if !ok {
+		return ""
+	}
+	return path
+}
 
 // VirtualScheme starts an Address that names an in-process channel.
 const VirtualScheme = "virtual://"
@@ -74,6 +87,9 @@ func (a Address) AnyPort() bool {
 
 // Loopback reports whether only this machine reaches a.
 func (a Address) Loopback() bool {
+	if a.Unix() != "" {
+		return true
+	}
 	host, _, err := a.split()
 	if err != nil {
 		return false

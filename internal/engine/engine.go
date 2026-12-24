@@ -118,6 +118,8 @@ func New(dir string) *Engine {
 		hostsFiles: lists.NewHosts(lists.LogHostsFile),
 		listeners:  map[string]*listener{},
 		bypass:     outbound.Bypass,
+		metricsAt:  endpoint.Server{Dir: dir},
+		apiAt:      endpoint.Server{Dir: dir},
 	}
 	a.tproxy = &capture.DirectTProxy{Routes: a.tunRoutes.Load}
 	a.fake.Expired = func() { a.reapply("") }

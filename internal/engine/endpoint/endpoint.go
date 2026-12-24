@@ -15,14 +15,19 @@ import (
 	"github.com/wzshiming/bored/config"
 	"github.com/wzshiming/bored/internal/lib/handover"
 	"github.com/wzshiming/bored/internal/lib/log"
+	"github.com/wzshiming/bored/internal/lib/value"
 )
 
 // Server serves HTTP at one address after another; the zero value serves nothing.
 type Server struct {
+	// Dir is what the paths of unix sockets with a leading dot are below.
+	Dir string
+
 	mu sync.Mutex
 	// at is the address it serves at, "" for none, and key what it serves there by.
-	at, key string
-	server  *http.Server
+	at, key  string
+	server   *http.Server
+	listener net.Listener
 	// handler is what answers the requests, of the moment.
 	handler atomic.Pointer[http.Handler]
 	stopped bool
@@ -34,6 +39,23 @@ func address(at config.Endpoint) string {
 		return ""
 	}
 	return at.Listen.String()
+}
+
+// listen listens at address, a host:port or a unix socket.
+func (s *Server) listen(address config.Address) (net.Listener, error) {
+	path := address.Unix()
+	if path == "" {
+		listener, err := net.Listen("tcp", address.String())
+		if err != nil {
+			return nil, err
+		}
+		return handover.Listener(listener), nil
+	}
+	path, err := value.LocalPath(s.Dir, path)
+	if err != nil {
+		return nil, err
+	}
+	return listenUnix(path)
 }
 
 // Release stops serving unless s serves at at, for a rule or another endpoint that takes the address over.
@@ -65,7 +87,7 @@ func (s *Server) Serve(name string, at config.Endpoint, key string, handler func
 	if !at.IsEnabled() {
 		return nil
 	}
-	listener, err := net.Listen("tcp", at.Listen.String())
+	listener, err := s.listen(at.Listen)
 	if err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
@@ -73,11 +95,11 @@ func (s *Server) Serve(name string, at config.Endpoint, key string, handler func
 	s.handler.Store(&first)
 	current := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*s.handler.Load()).ServeHTTP(w, r) })
 	server := &http.Server{Handler: guardLoopback(listener.Addr(), current), ReadHeaderTimeout: 10 * time.Second}
-	s.at, s.key, s.server = address(at), key, server
+	s.at, s.key, s.server, s.listener = address(at), key, server, listener
 	// The port may be one the system chose.
 	log.Info("Serve the "+name, "address", listener.Addr().String())
 	go func() {
-		if err := server.Serve(handover.Listener(listener)); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error(err, "Serve the "+name, "address", at.Listen.String())
 		}
 	}()
@@ -96,8 +118,10 @@ func (s *Server) Stop() {
 func (s *Server) close() {
 	if s.server != nil {
 		s.server.Close()
+		// The server knows it only once its goroutine came to serve it, and the address is to be free by now.
+		s.listener.Close()
 	}
-	s.at, s.key, s.server = "", "", nil
+	s.at, s.key, s.server, s.listener = "", "", nil, nil
 }
 
 // guardLoopback refuses, when address is of this machine alone, the requests for the name of another: a web site whose

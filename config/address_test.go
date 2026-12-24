@@ -11,8 +11,8 @@ import (
 // TestAddress covers what an address stands for: the host and the port listened on or dialled, or a channel.
 func TestAddress(t *testing.T) {
 	for _, test := range []struct {
-		address, want, virtual string
-		loopback, anyPort      bool
+		address, want, virtual, unix string
+		loopback, anyPort            bool
 	}{
 		{address: "127.0.0.1:0", want: "127.0.0.1:0", loopback: true, anyPort: true},
 		{address: "127.0.0.1:01088", want: "127.0.0.1:1088", loopback: true},
@@ -24,6 +24,8 @@ func TestAddress(t *testing.T) {
 		{address: "localhost:65535", want: "localhost:65535", loopback: true},
 		{address: "db.example:0", want: "db.example:0", anyPort: true},
 		{address: "virtual://x", want: "virtual://x", virtual: "x"},
+		{address: "unix:///run/a b.sock", want: "unix:///run/a b.sock", unix: "/run/a b.sock", loopback: true},
+		{address: "unix://", want: "unix://"},
 		// One that is none is left as it is, and reached by no one.
 		{address: "nowhere", want: "nowhere"},
 		{address: "1088", want: "1088"},
@@ -36,6 +38,9 @@ func TestAddress(t *testing.T) {
 		}
 		if got := a.Virtual(); got != test.virtual {
 			t.Errorf("Address(%q).Virtual() = %q, want %q", a, got, test.virtual)
+		}
+		if got := a.Unix(); got != test.unix {
+			t.Errorf("Address(%q).Unix() = %q, want %q", a, got, test.unix)
 		}
 		if got := a.Loopback(); got != test.loopback {
 			t.Errorf("Address(%q).Loopback() = %v", a, got)

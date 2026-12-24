@@ -95,7 +95,7 @@ func TestSectionsKnowNoOther(t *testing.T) {
 		dir := filepath.ToSlash(filepath.Dir(path))
 		below, ok := strings.CutPrefix(dir, "internal/")
 		if !ok {
-			// Only this package and config are for other programs, and config needs nothing of the others.
+			// Only this package, client and config are for other programs, and config needs nothing of the others.
 			if dir == "config" && !strings.HasSuffix(path, "_test.go") {
 				for _, name := range imported {
 					if strings.HasPrefix(name, module) {
@@ -103,7 +103,7 @@ func TestSectionsKnowNoOther(t *testing.T) {
 					}
 				}
 			}
-			if !slices.Contains([]string{".", "cmd/bored", "config", "e2e"}, dir) {
+			if !slices.Contains([]string{".", "client", "cmd/bored", "config", "e2e"}, dir) {
 				t.Errorf("%s is a package for other programs: move it below internal", dir)
 			}
 			return
