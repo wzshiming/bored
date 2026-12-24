@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -257,7 +258,12 @@ func TestSOCKS5DatagramsRoundTrip(t *testing.T) {
 	if wait == nil {
 		t.Fatal("the conn does not tell when it has a datagram")
 	}
-	for _, size := range []int{0, 1, 1200, 9000, 60000} {
+	sizes := []int{0, 1, 1200, 9000}
+	// macOS sends no datagram of more than 9216 bytes, unless net.inet.udp.maxdgram is raised.
+	if runtime.GOOS != "darwin" {
+		sizes = append(sizes, 60000)
+	}
+	for _, size := range sizes {
 		sent := bytes.Repeat([]byte{byte(size)}, size)
 		if n, err := conn.Write(sent); n != size || err != nil {
 			t.Fatalf("wrote %d of %d bytes: %v", n, size, err)
