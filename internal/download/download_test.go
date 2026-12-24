@@ -180,6 +180,117 @@ func TestManagerDownloadsKeepsAndRefreshes(t *testing.T) {
 	}
 }
 
+// Refresh downloads what is not due yet, the targets of the group alone, and again when asked while it downloads.
+func TestManagerRefreshes(t *testing.T) {
+	s, other := newServer(t, "first.example\n"), newServer(t, "other.example\n")
+	dir := t.TempDir()
+	plan := listing(target(dir, s.URL))
+	plan.Groups["o"] = []value.Target{target(dir, other.URL)}
+	m, changes := newManager(t)
+	m.Configure(plan)
+	idle := func() bool { return !m.Status("l")[0].Loading && !m.Status("o")[0].Loading }
+	eventually(t, "the downloads", idle)
+	s.set("second.example\n")
+	m.Refresh("l")
+	if !m.Status("l")[0].Loading {
+		t.Error("the refresh is not told of")
+	}
+	eventually(t, "the refresh", idle)
+	if content(plan) != "second.example\n" || changes.Load() != 3 {
+		t.Fatalf("content = %q, %d changes", content(plan), changes.Load())
+	}
+	if full, not := other.counts(); full+not != 1 {
+		t.Errorf("the other group was asked for %d times, want once", full+not)
+	}
+	m.Refresh("none")
+	m.Close()
+	m.Refresh("l")
+	if m.Status("l")[0].Loading {
+		t.Error("a closed Manager is refreshed")
+	}
+}
+
+// A download is told to load until its last file was read, however the downloads and the reads overlap.
+func TestManagerLoadsUntilAllIsRead(t *testing.T) {
+	s := newServer(t, "first.example\n")
+	s.etag = true
+	reads := make(chan func(), 3)
+	m := New(Options{Changed: func(done func()) { reads <- done }})
+	t.Cleanup(m.Close)
+	m.Configure(listing(target(t.TempDir(), s.URL)))
+	first := <-reads
+	// Asked again, the server tells that nothing changed, while the file is unread.
+	updated := m.Status("l")[0].Updated
+	m.Refresh("l")
+	eventually(t, "the refresh", func() bool { return m.Status("l")[0].Updated.After(updated) })
+	if !m.Status("l")[0].Loading {
+		t.Error("it loads no more, with its file unread")
+	}
+	s.set("second.example\n")
+	m.Refresh("l")
+	second := <-reads
+	first()
+	first()
+	if !m.Status("l")[0].Loading {
+		t.Error("it loads no more, with its second file unread")
+	}
+	second()
+	if m.Status("l")[0].Loading {
+		t.Error("it loads with all read")
+	}
+}
+
+// A refresh that a Configure interrupts is done as that has it.
+func TestManagerRefreshesAfterAConfigure(t *testing.T) {
+	entered, release := make(chan struct{}, 1), make(chan struct{})
+	var asked atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked.Add(1) == 2 {
+			entered <- struct{}{}
+			select {
+			case <-release:
+			case <-r.Context().Done():
+			}
+			return
+		}
+		fmt.Fprintf(w, "answer%d.example\n", asked.Load())
+	}))
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { close(release) })
+	plan := listing(target(t.TempDir(), server.URL))
+	m, _ := newManager(t)
+	m.Configure(plan)
+	eventually(t, "the download", func() bool { return !m.Status("l")[0].Loading })
+	m.Refresh("l")
+	<-entered
+	changed := target("", server.URL)
+	changed.File, changed.Interval = plan.Groups["l"][0].File, 48*time.Hour
+	m.Configure(listing(changed))
+	if !m.Status("l")[0].Loading {
+		t.Error("the refresh is not told of")
+	}
+	eventually(t, "the refresh", func() bool { return !m.Status("l")[0].Loading })
+	if got := content(plan); got != "answer3.example\n" {
+		t.Fatalf("content = %q, want that of the third answer", got)
+	}
+}
+
+// Refreshes that fail do not put the next try off, as failures in a row do.
+func TestManagerRefreshesDoNotPutTheNextTryOff(t *testing.T) {
+	s := newServer(t, "")
+	plan := listing(target(t.TempDir(), s.URL))
+	m, _ := newManager(t)
+	m.retry = time.Second
+	m.Configure(plan)
+	eventually(t, "the failure", func() bool { status := m.Status("l")[0]; return status.Error != "" && !status.Loading })
+	for range 6 {
+		m.Refresh("l")
+		eventually(t, "the refresh", func() bool { return !m.Status("l")[0].Loading })
+	}
+	s.set("first.example\n")
+	eventually(t, "the next try", func() bool { return content(plan) == "first.example\n" })
+}
+
 // A download that fails, or is no list, leaves the file as it was, and is tried again.
 func TestManagerKeepsWhatItHasWhenADownloadFails(t *testing.T) {
 	s := newServer(t, "first.example\n")

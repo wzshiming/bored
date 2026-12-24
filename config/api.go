@@ -18,7 +18,9 @@ const (
 	EndpointTrace       = "trace"
 	EndpointLists       = "lists"
 	EndpointHostsFiles  = "hosts_files"
+	EndpointRefresh     = "refresh"
+	EndpointReset       = "reset"
 )
 
 // AllEndpoints are the names API.Endpoints takes.
-var AllEndpoints = []string{EndpointStatus, EndpointConnections, EndpointDisconnect, EndpointTrace, EndpointLists, EndpointHostsFiles}
+var AllEndpoints = []string{EndpointStatus, EndpointConnections, EndpointDisconnect, EndpointTrace, EndpointLists, EndpointHostsFiles, EndpointRefresh, EndpointReset}

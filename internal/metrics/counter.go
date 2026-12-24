@@ -58,6 +58,19 @@ func (c *counter) close() {
 	c.touch(time.Now().UnixNano())
 }
 
+// reset has c count from zero, from now on, but for the connections that are open.
+func (c *counter) reset(now time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, field := range []*atomic.Int64{
+		&c.up, &c.down, &c.rateUp, &c.rateDown, &c.peakUp, &c.peakDown, &c.total, &c.dials, &c.dialFailures,
+		&c.lastLatency, &c.latencySum, &c.lastDial, &c.lastActive, &c.lastUp, &c.lastDown,
+	} {
+		field.Store(0)
+	}
+	c.prevUp, c.prevDown, c.prevAt = 0, 0, now
+}
+
 func (c *counter) dial(elapsed time.Duration, now time.Time, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

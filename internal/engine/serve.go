@@ -45,6 +45,8 @@ func (a *Engine) apiRuntime() api.Runtime {
 		HostsFiles:  func() any { return a.hostsFileStatuses() },
 		Connections: func(only string) any { return a.metrics.Connections(only) },
 		Disconnect:  a.metrics.Disconnect,
+		RefreshList: a.refreshList, RefreshHostsFiles: a.refreshHostsFiles,
+		Reset: a.metrics.Reset,
 		Trace: func(ctx context.Context, decode func(any) error) (any, error) {
 			var request ways.TraceRequest
 			if err := decode(&request); err != nil {

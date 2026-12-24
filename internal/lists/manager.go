@@ -111,7 +111,7 @@ type Manager struct {
 	// routes ask for every list condition of every connection, waits for no Configure.
 	lists atomic.Pointer[map[string]*list]
 
-	// mu is held by Configure and Close all along, which so come one after the other, and guards what follows
+	// mu is held by Configure, Refresh and Close all along, which so come one after the other, and guards what follows
 	// and the files read of the sources, see source.read.
 	mu     sync.Mutex
 	closed bool
@@ -148,7 +148,7 @@ type source struct {
 	held  atomic.Pointer[holding]
 	table atomic.Pointer[hosts.Table]
 	// read is the file as it was when it was last read into the source, zero when the last read failed: a file that is
-	// still so is not read again. It is guarded by the mu of the Manager.
+	// still so is not read again but by Refresh. It is guarded by the mu of the Manager.
 	read   fileStamp
 	mu     sync.Mutex
 	status SourceStatus
@@ -237,7 +237,7 @@ func (m *Manager) Configure(lists map[string]List) {
 		if l, ok := old[name]; ok && l.key == string(key) {
 			for _, s := range l.sources {
 				if s.decode != nil {
-					m.readFile(s)
+					m.readFile(s, false)
 				}
 			}
 			next[name] = l
@@ -267,7 +267,7 @@ func (m *Manager) Configure(lists map[string]List) {
 				continue
 			}
 			s.decode = decode
-			m.readFile(s)
+			m.readFile(s, false)
 		}
 	}
 	m.lists.Store(&next)
@@ -319,6 +319,26 @@ func (l *list) compose() {
 		held = excepting{list: held, except: route.Any(excepts...)}
 	}
 	l.held.Store(&held)
+}
+
+// Refresh reads the files of the list called name again now, those that did not change included, and tells whether there is
+// such a list.
+func (m *Manager) Refresh(name string) bool {
+	if m == nil {
+		return false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	l := m.list(name)
+	if l == nil || m.closed {
+		return false
+	}
+	for _, s := range l.sources {
+		if s.decode != nil {
+			m.readFile(s, true)
+		}
+	}
+	return true
 }
 
 // Close has m hold its lists as they are and take no other.
@@ -433,14 +453,14 @@ func (m *Manager) load(s *source, content []byte, updated time.Time, err error) 
 }
 
 // readFile reads the file of s into it, but not when it is as it was when it was last read into s, which then holds
-// what it held. m is locked.
-func (m *Manager) readFile(s *source) {
+// what it held, unless it is to be read again all the same. m is locked.
+func (m *Manager) readFile(s *source, again bool) {
 	// Before the file is read, so that a change while it is, is not taken for what was read.
 	info, err := os.Stat(s.File)
 	if s.Downloaded && errors.Is(err, os.ErrNotExist) {
 		return
 	}
-	if err == nil && s.read != (fileStamp{}) && stampOf(info) == s.read {
+	if err == nil && !again && s.read != (fileStamp{}) && stampOf(info) == s.read {
 		return
 	}
 	var content []byte

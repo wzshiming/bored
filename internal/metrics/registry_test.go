@@ -411,3 +411,68 @@ func TestRunCanceled(t *testing.T) {
 		t.Fatal("Run did not return after cancellation")
 	}
 }
+
+// TestRegistryReset has the statistics start anew, the open connections go on, and the targets without any be forgotten.
+func TestRegistryReset(t *testing.T) {
+	registry := NewRegistry()
+	registry.Sync([]Entry{{Name: "rule"}})
+	rule := registry.Rule("rule")
+	// The rule counts the connections of its clients, a target those dialed to it.
+	inner, clientPeer := net.Pipe()
+	closeOnCleanup(t, clientPeer)
+	client, err := rule.WrapListener(&pipeListener{connection: inner}).Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, client)
+	connected, peer := dialRulePipe(t, rule, "example.com:443")
+	start := time.Now()
+	registry.tick(start)
+	transferBytes(t, connected, peer, 3)
+	transferBytes(t, peer, connected, 5)
+	registry.tick(start.Add(time.Second))
+	before := registry.Connections("")[0]
+	other, _ := dialRulePipe(t, rule, "other.example.com:443")
+	if err := other.Close(); err != nil {
+		t.Fatal(err)
+	}
+	registry.mu.Lock()
+	rule.targetsEvicted, registry.since = 3, time.Unix(1, 0)
+	registry.mu.Unlock()
+	resetAt := time.Now()
+	registry.Reset()
+	if rule.targetsEvicted != 0 {
+		t.Errorf("%d targets evicted, want none since the reset", rule.targetsEvicted)
+	}
+	if registry.since.Before(resetAt) {
+		t.Errorf("since = %v, want the reset at %v", registry.since, resetAt)
+	}
+	open := Stats{Active: 1}
+	snapshot := gather(t, registry).Rules[0]
+	if snapshot.Stats != open {
+		t.Errorf("reset = %+v, want the open connection of the client alone", snapshot)
+	}
+	if len(snapshot.Targets) != 1 || snapshot.Targets[0].Address != "example.com:443" || snapshot.Targets[0].Stats != open {
+		t.Errorf("targets = %+v, want that of the open connection alone", snapshot.Targets)
+	}
+	connections := registry.Connections("")
+	if len(connections) != 1 || connections[0].ID != before.ID || connections[0].Stats != (Stats{}) {
+		t.Fatalf("connections = %+v, want %+v without traffic", connections, before)
+	}
+	if started, err := time.Parse(time.RFC3339Nano, connections[0].Started); err != nil || started.Before(resetAt) {
+		t.Errorf("started = %v, %v, want at the reset %v", started, err, resetAt)
+	}
+
+	transferBytes(t, connected, peer, 7)
+	registry.tick(start.Add(2 * time.Second))
+	stats := gather(t, registry).Rules[0].Targets[0].Stats
+	if stats.Up != 7 || stats.Down != 0 || stats.RateUp != 7 || stats.Total != 0 {
+		t.Errorf("stats = %+v, want the traffic since the reset", stats)
+	}
+	if err := connected.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got := gather(t, registry).Rules[0].Targets[0].Stats.Active; got != 0 {
+		t.Errorf("active = %d once the connection is closed, want none", got)
+	}
+}

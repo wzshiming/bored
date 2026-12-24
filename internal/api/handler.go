@@ -10,6 +10,10 @@
 //	trace        POST   /apis/routes/trace      the path a connection would take
 //	lists        GET    /apis/lists             the lists as they are read
 //	hosts_files  GET    /apis/hosts-files       the hosts files of the resolvers as they are read
+//	refresh      POST   /apis/lists/{name}/refresh, /apis/hosts-files/{name}/refresh
+//	                                            reads the files of a list, or the hosts files of a resolver, again, and
+//	                                            has those of a URL downloaded again, without waiting for it
+//	reset        POST   /apis/stats/reset       counts the traffic and the dials anew, from zero
 //
 // The bodies are JSON; that of an error is {"error": "why"}.
 package api
@@ -43,6 +47,11 @@ type Runtime struct {
 	Disconnect func(id uint64) error
 	// Trace tells the path the connection of a request would take, which decode reads the body of the request into.
 	Trace func(ctx context.Context, decode func(request any) error) (any, error)
+	// RefreshList and RefreshHostsFiles read the files of the list, or the hosts files of the resolver, of a name again,
+	// and have those of a URL downloaded again; they fail when there is none.
+	RefreshList, RefreshHostsFiles func(name string) error
+	// Reset has the statistics start anew.
+	Reset func()
 	// NotFound is the error of a Trace whose request names a way there is none of, which is answered as not found.
 	NotFound error
 }
@@ -89,6 +98,21 @@ func New(runtime Runtime, conf config.API) http.Handler {
 			return
 		}
 		answer(w, trace)
+	})
+	refresh := func(refresh func(name string) error) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if err := refresh(r.PathValue("name")); err != nil {
+				fail(w, http.StatusNotFound, err)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}
+	handle(config.EndpointRefresh, "POST /apis/lists/{name}/refresh", refresh(runtime.RefreshList))
+	handle(config.EndpointRefresh, "POST /apis/hosts-files/{name}/refresh", refresh(runtime.RefreshHostsFiles))
+	handle(config.EndpointReset, "POST /apis/stats/reset", func(w http.ResponseWriter, _ *http.Request) {
+		runtime.Reset()
+		w.WriteHeader(http.StatusNoContent)
 	})
 	// A page of another site cannot act on it from a browser of this machine.
 	return authorize(http.NewCrossOriginProtection().Handler(mux), conf.Token)
