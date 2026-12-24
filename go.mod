@@ -12,7 +12,7 @@ require (
 	github.com/wzshiming/httpproxy v0.7.1
 	github.com/wzshiming/httpseek v0.8.0
 	github.com/wzshiming/iplocation v0.3.0
-	github.com/wzshiming/netflow v0.0.0-20261224134008-9fd4a35ad171
+	github.com/wzshiming/netflow v0.0.0-20261224143014-2a0eaf8076b2
 	github.com/wzshiming/netflow/netset v0.0.0-20261215140056-bbbfe9f1d8b6
 	github.com/wzshiming/permuteproxy v0.0.7
 	github.com/wzshiming/shadowsocks v0.6.0
@@ -20,8 +20,8 @@ require (
 	github.com/wzshiming/socks5 v0.10.1-0.20261224122656-81478240d4e6
 	github.com/wzshiming/sshd v0.5.0
 	github.com/wzshiming/sshproxy v0.9.0
-	github.com/wzshiming/tproxy v0.0.0-20261224133931-e25a1540c432
-	github.com/wzshiming/tun v0.0.0-20261224141012-1d200b4c0ee2
+	github.com/wzshiming/tproxy v0.0.0-20261224143335-25b0edf655fc
+	github.com/wzshiming/tun v0.0.0-20261224143359-cf0f0827219d
 	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
 	golang.org/x/sys v0.51.0
