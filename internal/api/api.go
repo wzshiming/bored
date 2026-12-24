@@ -32,6 +32,7 @@ func CheckAccess(c config.API) error {
 	if len(c.Endpoints) == 0 {
 		return fmt.Errorf("api.endpoints names nothing to serve, of %s", strings.Join(config.AllEndpoints, ", "))
 	}
+	// The permissions of a unix socket keep the other users out.
 	if c.Token == "" && !c.Listen.Loopback() {
 		return fmt.Errorf("api.token is required to listen on %s, which other machines may reach", c.Listen)
 	}

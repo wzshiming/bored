@@ -4,7 +4,9 @@ package config
 type Endpoint struct {
 	// Enabled, once false, serves nothing and keeps the rest; unset, it serves once Listen is set.
 	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
-	// Listen is the address it is served at, a host:port.
+	// Listen is the address it is served at, a host:port, or unix://PATH for a unix socket, which only the user the runtime
+	// runs as, and root, may connect to. A leading tilde of the path is the home directory and a leading dot that of
+	// bored.Options.
 	Listen Address `yaml:"listen,omitempty" json:"listen,omitempty"`
 }
 

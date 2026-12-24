@@ -24,6 +24,7 @@ func TestCheckAccess(t *testing.T) {
 	checktest.Run(t, CheckAccess, []checktest.Case[config.API]{
 		{Name: "off"},
 		{Name: "of_this_machine", Value: config.API{Endpoint: at("127.0.0.1:9091"), Endpoints: config.AllEndpoints}},
+		{Name: "of_a_unix_socket", Value: config.API{Endpoint: at("unix:///run/api.sock"), Endpoints: config.AllEndpoints}},
 		{Name: "with_a_token", Value: config.API{Endpoint: at("0.0.0.0:9091"), Token: "secret", Endpoints: config.AllEndpoints}},
 		{
 			Name:      "without_endpoints",

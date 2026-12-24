@@ -4,7 +4,7 @@ package config
 type API struct {
 	Endpoint `yaml:",inline"`
 	// Token, unless empty, is what a request must send as Authorization: Bearer TOKEN. It may only be left out where
-	// this machine alone reaches the API.
+	// this machine alone reaches the API, as by a unix socket.
 	Token string `yaml:"token,omitempty" json:"token,omitempty"`
 	// Endpoints names what it serves, of AllEndpoints: each is off unless it is named.
 	Endpoints []string `yaml:"endpoints,omitempty" json:"endpoints,omitempty"`
