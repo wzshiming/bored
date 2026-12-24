@@ -5,7 +5,7 @@ go 1.27.3
 require (
 	github.com/klauspost/compress v1.20.5
 	github.com/prometheus/client_golang v1.24.1
-	github.com/wzshiming/anyproxy v0.10.0
+	github.com/wzshiming/anyproxy v0.10.1-0.20261224182353-ded4f6169815
 	github.com/wzshiming/bridge v0.15.1-0.20261224141649-fd7d82d9e751
 	github.com/wzshiming/cmux v0.6.0
 	github.com/wzshiming/hostmatcher v0.0.4

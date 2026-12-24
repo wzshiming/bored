@@ -43,8 +43,8 @@ github.com/prometheus/procfs v0.21.1 h1:GljZCt+zSTS+NZq88cyQ1LjZ+RCHp3uVuabBWA5+
 github.com/prometheus/procfs v0.21.1/go.mod h1:aB55Cww9pdSJVHk0hUf0inxWyyjPogFIjmHKYgMKmtY=
 github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
-github.com/wzshiming/anyproxy v0.10.0 h1:XXw5xz1sviFfS1srxRNfjKIYb+6d8g/PO7GcWniUaJE=
-github.com/wzshiming/anyproxy v0.10.0/go.mod h1:ipQBT4xZ48I/AHeNrLa2Vnv5+kYulQJB3kguZLMlN0s=
+github.com/wzshiming/anyproxy v0.10.1-0.20261224182353-ded4f6169815 h1:NvTRNPGZtSLAf6KPnTquTumWAgxWDidwkR7VN9oBMI0=
+github.com/wzshiming/anyproxy v0.10.1-0.20261224182353-ded4f6169815/go.mod h1:ipQBT4xZ48I/AHeNrLa2Vnv5+kYulQJB3kguZLMlN0s=
 github.com/wzshiming/bridge v0.15.1-0.20261224141649-fd7d82d9e751 h1:MuOiOM0yuMxyYV+slyUOLjZmzzawrWP6SdtjxOWLjO8=
 github.com/wzshiming/bridge v0.15.1-0.20261224141649-fd7d82d9e751/go.mod h1:v8EdRNTi6g2FZcNE1S95pypLy+YC+eaxsJhhXSFoKSQ=
 github.com/wzshiming/bsbf v0.0.0-20261214085723-64290e412c34 h1:ZhwlrX3hTA1GSXWkTLLbqXlBXIv96sWCDg3KeuBDsrg=
