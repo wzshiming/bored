@@ -20,7 +20,7 @@ require (
 	github.com/wzshiming/socks5 v0.10.1-0.20261224122656-81478240d4e6
 	github.com/wzshiming/sshd v0.5.0
 	github.com/wzshiming/sshproxy v0.9.0
-	github.com/wzshiming/tproxy v0.0.0-20261223070528-646b3afa76b5
+	github.com/wzshiming/tproxy v0.0.0-20261224131105-0582ae4e8266
 	github.com/wzshiming/tun v0.0.0-20261223070531-d7a7a66032e3
 	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
