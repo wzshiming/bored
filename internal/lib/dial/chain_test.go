@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/bored/internal/lib/testutil"
 	"github.com/wzshiming/bridge"
 	"github.com/wzshiming/bridge/chain"
@@ -467,5 +468,38 @@ func TestNewChainDialerStackedLayers(t *testing.T) {
 				t.Fatalf("wrapped hops = %q, want [%q]", wrapped, uri)
 			}
 		})
+	}
+}
+
+// A UDP dial through a chain, whose conns wrap those of its hops, tells when it has a datagram.
+func TestChainOfSOCKS5TellsOfADatagram(t *testing.T) {
+	base := PacketDialer{Dialer: &net.Dialer{}, ListenPacketConfig: &net.ListenConfig{}}
+	way := []bridgeconfig.Node{{LB: []string{"socks5://" + startSOCKS5Proxy(t)}}, {LB: []string{"socks5://" + startSOCKS5Proxy(t)}}}
+	dialer, err := NewChainDialer(t.Context(), base, way, func(_ int, _ string, hop bridge.Dialer) bridge.Dialer { return hop })
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := dialer.DialContext(t.Context(), "udp", testutil.UDPEcho(t).String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	waited := make(chan error, 1)
+	go func() { waited <- await.Of(conn).WaitRead() }()
+	select {
+	case err := <-waited:
+		t.Fatalf("the wait ends with %v before there is a datagram", err)
+	case <-time.After(20 * time.Millisecond):
+	}
+	if _, err := conn.Write([]byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case err := <-waited:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(udpTestWait):
+		t.Fatal("the wait goes on with a datagram there")
 	}
 }

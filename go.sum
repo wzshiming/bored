@@ -65,8 +65,8 @@ github.com/wzshiming/netflow/defaultroute v0.0.0-20261215140056-bbbfe9f1d8b6 h1:
 github.com/wzshiming/netflow/defaultroute v0.0.0-20261215140056-bbbfe9f1d8b6/go.mod h1:sihNw8XpCRE372tS7NK3WabyjcrejgxAI4lvaTBf2sw=
 github.com/wzshiming/netflow/netset v0.0.0-20261215140056-bbbfe9f1d8b6 h1:AnqtG47dVCgu9UNauIeWcN4RU+Q/YK0ZRwmR2hIfJG0=
 github.com/wzshiming/netflow/netset v0.0.0-20261215140056-bbbfe9f1d8b6/go.mod h1:0bB53bvSuBzNihkKmqYm5mBs+ZM2To5ROPIPmt9b6FQ=
-github.com/wzshiming/permuteproxy v0.0.7 h1:omM9qYhyO3oTFbkgfQVKN6aiPkPDcRfv2tbb6u0XQWA=
-github.com/wzshiming/permuteproxy v0.0.7/go.mod h1:5VwOOBoK1ESFwRgc0Ecz3/7BaRe2y0U39NRWTY5KGWg=
+github.com/wzshiming/permuteproxy v0.0.8-0.20261224181257-26f61ada5abc h1:3RGXvmigsm9UpDkH4AgfxvZQbYjr8PgFK383fYFTra8=
+github.com/wzshiming/permuteproxy v0.0.8-0.20261224181257-26f61ada5abc/go.mod h1:5VwOOBoK1ESFwRgc0Ecz3/7BaRe2y0U39NRWTY5KGWg=
 github.com/wzshiming/shadowsocks v0.6.1-0.20261225184053-385cb739e63d h1:ymw5aQ7dhx5RlnibU+yu8brz5WCi9xJkFfc6rkftqd4=
 github.com/wzshiming/shadowsocks v0.6.1-0.20261225184053-385cb739e63d/go.mod h1:BLd8T7D1UnCIUwTOgojLXRX+LZMornyw7Yx4ZY8AtJA=
 github.com/wzshiming/sni v0.0.10 h1:xEMuP6p8uDYuHvRcA7xwf3C/5XcAlzgIZBi3nVDOhNA=
