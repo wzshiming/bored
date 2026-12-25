@@ -43,12 +43,12 @@ func TestValidateEndpoints(t *testing.T) {
 		{
 			name:      "api_without_endpoints",
 			conf:      &config.Config{API: config.API{Endpoint: at("127.0.0.1:9091")}},
-			wantError: "api.endpoints names nothing to serve, of status, connections, disconnect, trace, lists, hosts_files, refresh, reset",
+			wantError: "api.endpoints names nothing to serve, of status, connections, disconnect, trace, lists, hosts_files, refresh, reset, geoip, servers",
 		},
 		{
 			name:      "api_endpoint_unknown",
 			conf:      &config.Config{API: config.API{Endpoints: []string{config.EndpointStatus, "reboot"}}},
-			wantError: `api.endpoints[1] "reboot" is not an endpoint, which are status, connections, disconnect, trace, lists, hosts_files, refresh, reset`,
+			wantError: `api.endpoints[1] "reboot" is not an endpoint, which are status, connections, disconnect, trace, lists, hosts_files, refresh, reset, geoip, servers`,
 		},
 		{
 			name:      "api_open_to_others",

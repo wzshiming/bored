@@ -97,6 +97,22 @@ func (c *Client) Trace(ctx context.Context, request TraceRequest) (Trace, error)
 	return ask[Trace](ctx, c, http.MethodPost, "/apis/routes/trace", request)
 }
 
+// Locate tells what is known of where the addresses of request are, by each as it is written, without waiting for the rest.
+// The first public one has the databases downloaded.
+func (c *Client) Locate(ctx context.Context, request LocateRequest) (map[string]Located, error) {
+	return ask[map[string]Located](ctx, c, http.MethodPost, "/apis/geoip/locate", request)
+}
+
+// GeoIP is the state of the databases Locate, and the routes, ask.
+func (c *Client) GeoIP(ctx context.Context) (GeoIP, error) {
+	return ask[GeoIP](ctx, c, http.MethodGet, "/apis/geoip", nil)
+}
+
+// Servers are the servers a hop may name.
+func (c *Client) Servers(ctx context.Context) ([]Server, error) {
+	return ask[[]Server](ctx, c, http.MethodGet, "/apis/servers", nil)
+}
+
 // Lists are the states of the lists.
 func (c *Client) Lists(ctx context.Context) ([]List, error) {
 	return ask[[]List](ctx, c, http.MethodGet, "/apis/lists", nil)

@@ -20,13 +20,13 @@ func (r *Resolver) Resolve(ctx context.Context, addr netip.Addr) (Info, error) {
 	addr = addr.Unmap()
 	r.mu.Lock()
 	l := r.readers
-	e, ok := r.cache[addr]
 	r.mu.Unlock()
 	if l == nil {
 		return Info{}, ErrDisabled
 	}
-	if ok && r.now().Before(e.expires) {
-		return e.info, nil
+	// What no database could tell is asked anew.
+	if answer, ok := r.known(addr); ok && (answer.err == nil || answer.value != (Info{})) {
+		return answer.value, nil
 	}
 	type result struct {
 		info Info
@@ -53,6 +53,11 @@ func (r *Resolver) ResolveHost(ctx context.Context, host string) ([]netip.Addr, 
 	if !enabled {
 		return nil, ErrNamesDisabled
 	}
+	return r.LookupHost(ctx, host)
+}
+
+// LookupHost is ResolveHost whether or not resolving names is turned off, for a name the caller may have resolved.
+func (r *Resolver) LookupHost(ctx context.Context, host string) ([]netip.Addr, error) {
 	ctx, cancel := context.WithTimeout(ctx, nameTimeout)
 	defer cancel()
 	return r.queryHost(ctx, normalizeHost(host))

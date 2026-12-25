@@ -14,7 +14,7 @@ func TestCheckEndpoints(t *testing.T) {
 		{
 			Name:      "unknown",
 			Value:     config.API{Endpoints: []string{config.EndpointStatus, "reboot"}},
-			WantError: `api.endpoints[1] "reboot" is not an endpoint, which are status, connections, disconnect, trace, lists, hosts_files, refresh, reset`,
+			WantError: `api.endpoints[1] "reboot" is not an endpoint, which are status, connections, disconnect, trace, lists, hosts_files, refresh, reset, geoip, servers`,
 		},
 	})
 }
@@ -29,7 +29,7 @@ func TestCheckAccess(t *testing.T) {
 		{
 			Name:      "without_endpoints",
 			Value:     config.API{Endpoint: at("127.0.0.1:9091")},
-			WantError: "api.endpoints names nothing to serve, of status, connections, disconnect, trace, lists, hosts_files, refresh, reset",
+			WantError: "api.endpoints names nothing to serve, of status, connections, disconnect, trace, lists, hosts_files, refresh, reset, geoip, servers",
 		},
 		{
 			Name:      "open_to_others",

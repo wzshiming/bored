@@ -1,6 +1,7 @@
 package geoip
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"net/netip"
@@ -79,8 +80,10 @@ func (s Settings) open() (*readers, error) {
 // record holds the fields geoip reads from any of the iplocation models,
 // which share these JSON names.
 type record struct {
-	CountryCode string `json:"countryCode"`
-	AsNumber    string `json:"asNumber"`
+	CountryCode    string `json:"countryCode"`
+	AsNumber       string `json:"asNumber"`
+	AsOrganization string `json:"asOrganization"`
+	Name           string `json:"name"`
 }
 
 // readRecord returns a zero record without an error when the database has no record of addr.
@@ -107,14 +110,17 @@ func countryReader(src source.Source) func(netip.Addr) (string, error) {
 	}
 }
 
-func asnReader(src source.Source) func(netip.Addr) (uint32, error) {
-	return func(addr netip.Addr) (uint32, error) {
+func asnReader(src source.Source) func(netip.Addr) (uint32, string, error) {
+	return func(addr netip.Addr) (uint32, string, error) {
 		rec, err := readRecord(src, addr)
 		if err != nil {
-			return 0, err
+			return 0, "", err
 		}
 		asn, _ := strconv.ParseUint(strings.TrimPrefix(strings.ToUpper(rec.AsNumber), "AS"), 10, 32)
-		return uint32(asn), nil
+		if asn == 0 {
+			return 0, "", nil
+		}
+		return uint32(asn), cmp.Or(rec.AsOrganization, rec.Name), nil
 	}
 }
 

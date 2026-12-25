@@ -34,3 +34,14 @@ func TestPublic(t *testing.T) {
 		t.Error("Public(zero) = true")
 	}
 }
+
+func TestNamable(t *testing.T) {
+	for addr, want := range map[string]bool{
+		"8.8.8.8": true, "192.168.1.1": true, "fd00::1": true, "100.64.0.1": true,
+		"127.0.0.1": false, "169.254.0.1": false, "224.0.0.1": false, "0.0.0.0": false, "255.255.255.255": false,
+	} {
+		if got := namable(netip.MustParseAddr(addr)); got != want {
+			t.Errorf("namable(%s) = %v, want %v", addr, got, want)
+		}
+	}
+}

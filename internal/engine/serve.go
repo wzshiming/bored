@@ -8,6 +8,7 @@ import (
 
 	"github.com/wzshiming/bored/config"
 	"github.com/wzshiming/bored/internal/api"
+	"github.com/wzshiming/bored/internal/geoip"
 	"github.com/wzshiming/bored/internal/lib/entry"
 	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/sections"
@@ -40,9 +41,18 @@ func (a *Engine) metricsHandler() http.Handler {
 // apiRuntime is what the API shows and acts on.
 func (a *Engine) apiRuntime() api.Runtime {
 	return api.Runtime{
-		Status:      func() entry.Status { return entry.StatusOf(a.entries.Rules()) },
-		Lists:       func() any { return a.listStatuses() },
-		HostsFiles:  func() any { return a.hostsFileStatuses() },
+		Status:     func() entry.Status { return entry.StatusOf(a.entries.Rules()) },
+		Lists:      func() any { return a.listStatuses() },
+		HostsFiles: func() any { return a.hostsFileStatuses() },
+		GeoIP:      func() any { return a.locator.Databases() },
+		Servers:    func() any { return a.servers.Load() },
+		Locate: func(decode func(any) error) (any, error) {
+			var request geoip.LocateRequest
+			if err := decode(&request); err != nil {
+				return nil, err
+			}
+			return a.locator.Locate(request)
+		},
 		Connections: func(only string) any { return a.metrics.Connections(only) },
 		Disconnect:  a.metrics.Disconnect,
 		RefreshList: a.refreshList, RefreshHostsFiles: a.refreshHostsFiles,

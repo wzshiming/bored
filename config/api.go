@@ -20,7 +20,9 @@ const (
 	EndpointHostsFiles  = "hosts_files"
 	EndpointRefresh     = "refresh"
 	EndpointReset       = "reset"
+	EndpointGeoIP       = "geoip"
+	EndpointServers     = "servers"
 )
 
 // AllEndpoints are the names API.Endpoints takes.
-var AllEndpoints = []string{EndpointStatus, EndpointConnections, EndpointDisconnect, EndpointTrace, EndpointLists, EndpointHostsFiles, EndpointRefresh, EndpointReset}
+var AllEndpoints = []string{EndpointStatus, EndpointConnections, EndpointDisconnect, EndpointTrace, EndpointLists, EndpointHostsFiles, EndpointRefresh, EndpointReset, EndpointGeoIP, EndpointServers}

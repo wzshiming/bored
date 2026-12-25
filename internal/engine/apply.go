@@ -13,6 +13,7 @@ import (
 	"github.com/wzshiming/bored/internal/lists"
 	"github.com/wzshiming/bored/internal/noproxy"
 	"github.com/wzshiming/bored/internal/sections"
+	"github.com/wzshiming/bored/internal/servers"
 )
 
 // ErrRefused is what ApplyFile returns for a file it cannot read or that is not valid.
@@ -23,7 +24,9 @@ var ErrRefused = errors.New("the configuration is refused")
 // error of each it started, soon after, joined with what else failed; those that failed go on trying.
 func (a *Engine) ApplyFile(file string) error {
 	conf, err := config.Load(file)
+	configured := 0
 	if err == nil {
+		configured = len(conf.Servers)
 		// What names a way, or a server, that changed then changed itself, and takes the new one.
 		err = sections.Resolve(conf)
 	}
@@ -38,6 +41,7 @@ func (a *Engine) ApplyFile(file string) error {
 	}
 	a.refused.Store(false)
 	a.taken.Store(time.Now().UnixNano())
+	a.servers.Store(new(servers.List(conf.Servers, configured)))
 	return a.apply(conf, "")
 }
 

@@ -21,6 +21,7 @@ import (
 	"github.com/wzshiming/bored/internal/lists"
 	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/proxies"
+	"github.com/wzshiming/bored/internal/servers"
 	"github.com/wzshiming/bored/internal/tproxy"
 	"github.com/wzshiming/bored/internal/tun"
 	"github.com/wzshiming/bored/internal/ways/route"
@@ -61,6 +62,10 @@ type Engine struct {
 	metrics *metrics.Registry
 	// geo locates the IP addresses the routes match by where they are.
 	geo *geoip.Resolver
+	// locator tells the API where addresses are, by geo.
+	locator *geoip.Locator
+	// servers are those the hops of the configuration applied last may name.
+	servers atomic.Pointer[[]servers.Listed]
 	// lists are the lists of the configuration, which the routes match by name, and hostsFiles the hosts files of its
 	// resolvers, by their names.
 	lists, hostsFiles *lists.Manager
@@ -125,6 +130,10 @@ func New(dir string) *Engine {
 	a.fake.Expired = func() { a.reapply("") }
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	a.entries = entry.New(entry.Options{Retries: capture.Retries, Retry: a.reapply})
+	a.locator = geoip.NewLocator(a.geo, geoip.LocatorOptions{
+		Need: func() { a.downloads.Need(groupDatabases) }, Downloads: a.databaseDownloads,
+		Resolve: fakeip.Resolving(a.geo.LookupHost, a.fake.Load),
+	})
 	a.downloads = download.New(download.Options{Through: a.prober.Through, Changed: a.takeDownloads})
 	return a
 }
@@ -145,6 +154,7 @@ func (a *Engine) Stop() {
 	a.downloads.Close()
 	a.metricsAt.Stop()
 	a.apiAt.Stop()
+	a.locator.Close()
 	a.lists.Close()
 	a.hostsFiles.Close()
 }

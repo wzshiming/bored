@@ -38,6 +38,33 @@ func normalizeHost(host string) string {
 	return strings.ToLower(strings.TrimSuffix(host, "."))
 }
 
+// systemQueryAddr looks addr up in reverse DNS with the system resolver.
+var systemQueryAddr = abandoning(func(ctx context.Context, addr netip.Addr) ([]string, error) {
+	return net.DefaultResolver.LookupAddr(ctx, addr.String())
+})
+
+// abandoning is query, but returns once ctx ends though query goes on, as one of reverse DNS on Windows does until the
+// system gives up.
+func abandoning(query func(ctx context.Context, addr netip.Addr) ([]string, error)) func(ctx context.Context, addr netip.Addr) ([]string, error) {
+	return func(ctx context.Context, addr netip.Addr) ([]string, error) {
+		type result struct {
+			names []string
+			err   error
+		}
+		done := make(chan result, 1)
+		go func() {
+			names, err := query(ctx, addr)
+			done <- result{names, err}
+		}()
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case res := <-done:
+			return res.names, res.err
+		}
+	}
+}
+
 // systemQueryHost resolves host with the system resolver.
 func systemQueryHost(ctx context.Context, host string) ([]netip.Addr, error) {
 	return net.DefaultResolver.LookupNetIP(ctx, "ip", host)

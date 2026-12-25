@@ -1,7 +1,8 @@
 package config
 
 // GeoIP is the section geoip of the configuration. It selects the databases that tell the country and the autonomous
-// system of an address, which the routes match by geoip and asn. They are downloaded once a route needs them.
+// system of an address, which the routes match by geoip and asn. They are downloaded once a route needs
+// them, or the endpoint geoip of the API is asked for a public address.
 type GeoIP struct {
 	// Enabled locates addresses; unset is true, and false downloads and uses no database.
 	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`

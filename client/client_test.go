@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -113,6 +114,7 @@ func testClient(t *testing.T, dir string, listen, address config.Address) {
 	start(t, dir, &config.Config{
 		API:      config.API{Endpoint: config.Endpoint{Listen: listen}, Token: "secret", Endpoints: config.AllEndpoints},
 		Forwards: []config.Forward{{Name: "echo", Listen: "127.0.0.1:0", Forward: config.Address(target.Addr().String())}},
+		Servers:  []config.Server{{Name: "hk", URLs: config.Hop{"socks5://user:secret@hk.example:1080"}}},
 		Lists:    []config.List{{Name: "ads", Entries: []string{"ads.example"}}},
 		DNS:      config.DNS{Resolvers: []config.Resolver{{Name: "lan", HostsFiles: []config.HostsFile{{File: hosts}}}}},
 	})
@@ -164,6 +166,22 @@ func testClient(t *testing.T, dir string, listen, address config.Address) {
 	}
 	_, err = c.Trace(ctx, client.TraceRequest{Way: "gone", Address: "x.example"})
 	wantCode(t, "Trace of no way", err, http.StatusNotFound)
+
+	if servers, err := c.Servers(ctx); err != nil || !slices.Equal(servers, []client.Server{{Name: "hk", Section: "servers"}}) {
+		t.Errorf("Servers = %+v, %v", servers, err)
+	}
+	if state, err := c.GeoIP(ctx); err != nil || state != (client.GeoIP{State: client.GeoIPIdle}) {
+		t.Errorf("GeoIP = %+v, %v, want nothing looked up", state, err)
+	}
+	// None is public, which downloads nothing.
+	located, err := c.Locate(ctx, client.LocateRequest{Addresses: []string{"127.0.0.1", "x.example"}})
+	if want := map[string]client.Located{
+		"127.0.0.1": {Status: client.LocatedFound, IP: "127.0.0.1", Location: client.Location{Private: true}},
+	}; err != nil || !reflect.DeepEqual(located, want) {
+		t.Errorf("Locate = %+v, %v, want %+v", located, err, want)
+	}
+	_, err = c.Locate(ctx, client.LocateRequest{Addresses: make([]string, 513)})
+	wantCode(t, "Locate of too many", err, http.StatusBadRequest)
 
 	if lists, err := c.Lists(ctx); err != nil || len(lists) != 1 || lists[0].Name != "ads" || lists[0].Entries != 1 {
 		t.Errorf("Lists = %+v, %v", lists, err)

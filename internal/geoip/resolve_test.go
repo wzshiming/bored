@@ -12,7 +12,7 @@ func TestResolve(t *testing.T) {
 	f := &fakeDB{country: map[netip.Addr]string{addr: "US"}}
 	r := f.resolver()
 
-	want := Info{Country: "US", ASN: 15169}
+	want := Info{Country: "US", ASN: 15169, Org: "GOOGLE"}
 	if info, err := r.Resolve(context.Background(), addr); err != nil || info != want {
 		t.Fatalf("Resolve = %+v, %v, want %+v", info, err, want)
 	}

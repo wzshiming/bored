@@ -35,6 +35,17 @@ func fake(traced *request) Runtime {
 		},
 		Lists:      func() any { return []object{{"name": "ads"}} },
 		HostsFiles: func() any { return []object{{"name": "lan"}} },
+		GeoIP:      func() any { return object{"state": "ready"} },
+		Servers:    func() any { return []object{{"name": "hk"}} },
+		Locate: func(decode func(any) error) (any, error) {
+			var r struct {
+				Addresses []string `json:"addresses"`
+			}
+			if err := decode(&r); err != nil {
+				return nil, err
+			}
+			return object{r.Addresses[0]: object{"status": "found"}}, nil
+		},
 		Connections: func(only string) any {
 			if only == "none" {
 				return []object{}
@@ -90,6 +101,11 @@ func TestAPI(t *testing.T) {
 		{"GET", "/apis/status", "", "", 200, `{"rules":[{"name":"web","kind":"proxy","running":false}]}`},
 		{"GET", "/apis/lists", "", "", 200, `"name":"ads"`},
 		{"GET", "/apis/hosts-files", "", "", 200, `"name":"lan"`},
+		{"GET", "/apis/geoip", "", "", 200, `{"state":"ready"}`},
+		{"POST", "/apis/geoip/locate", `{"addresses":["8.8.8.8"]}`, "", 200, `{"8.8.8.8":{"status":"found"}}`},
+		{"POST", "/apis/geoip/locate", `{"address":"8.8.8.8"}`, "", 400, "unknown field"},
+		{"POST", "/apis/geoip/locate", `{"addresses":["8.8.8.8"]}`, "cross-site", 403, ""},
+		{"GET", "/apis/servers", "", "", 200, `[{"name":"hk"}]`},
 		{"GET", "/apis/connections", "", "", 200, `[{"id":3,"only":"","rule":"web"}]`},
 		{"GET", "/apis/connections?rule=web", "", "", 200, `"only":"web"`},
 		{"GET", "/apis/connections?rule=none", "", "", 200, "[]"},
@@ -165,6 +181,8 @@ func TestEndpointsAreServedByName(t *testing.T) {
 		config.EndpointHostsFiles:  {"GET", "/apis/hosts-files"},
 		config.EndpointRefresh:     {"POST", "/apis/lists/ads/refresh"},
 		config.EndpointReset:       {"POST", "/apis/stats/reset"},
+		config.EndpointGeoIP:       {"GET", "/apis/geoip"},
+		config.EndpointServers:     {"GET", "/apis/servers"},
 	}
 	for _, enabled := range config.AllEndpoints {
 		handler := New(fake(nil), config.API{Endpoints: []string{enabled}})

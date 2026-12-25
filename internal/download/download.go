@@ -21,9 +21,13 @@ import (
 	"github.com/wzshiming/httpseek"
 )
 
-// retryDelay is how long after a failed download the next one is tried, twice as long after each failure in a row and
-// never longer than its interval.
-const retryDelay = 5 * time.Minute
+const (
+	// retryDelay is how long after a failed download the next one is tried, twice as long after each failure in a row, but
+	// never longer than its interval or maxRetryDelay.
+	retryDelay = time.Minute
+	// maxRetryDelay has a download tried soon once the network is back, however long it was gone.
+	maxRetryDelay = time.Hour
+)
 
 // Options configure a Manager.
 type Options struct {
@@ -44,7 +48,8 @@ type Plan struct {
 	OnDemand map[string]OnDemand
 }
 
-// OnDemand is a group that is downloaded only once it is needed: from the first plan on whose Needed tells that it is.
+// OnDemand is a group that is downloaded only once it is needed: from the first plan on whose Needed tells that it is, or
+// from Manager.Need.
 type OnDemand struct {
 	Needed bool
 	// Targets tells the targets of the group. It is called once the group is needed, and again only when Key, which is
@@ -204,6 +209,16 @@ func (m *Manager) demand() {
 	m.demanded = next
 }
 
+// Need has the group on demand called name downloaded from now on, as though the plan told that it is Needed.
+func (m *Manager) Need(name string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.needed[name] {
+		m.needed[name] = true
+		m.sync()
+	}
+}
+
 // Status is the state of the downloads of the group called name, one for each of its targets in their order, zero for one
 // that is not downloaded; none for a group on demand that was not needed yet.
 func (m *Manager) Status(name string) []Status {
@@ -348,7 +363,7 @@ func (m *Manager) run(ctx context.Context, j *job) {
 		read := j.end(now, changed, err)
 		if err != nil {
 			log.Error(err, "Download", "url", j.target.URL, "way", j.target.Way)
-			next = now.Add(min(m.retry<<min(failures, 16), j.target.Interval))
+			next = now.Add(m.wait(failures, j.target.Interval))
 			failures++
 			continue
 		}
@@ -358,6 +373,11 @@ func (m *Manager) run(ctx context.Context, j *job) {
 			m.options.Changed(read)
 		}
 	}
+}
+
+// wait is how long after a failed download, which failures in a row came before, one of interval is tried again.
+func (m *Manager) wait(failures int, interval time.Duration) time.Duration {
+	return min(m.retry<<min(failures, 16), maxRetryDelay, interval)
 }
 
 // fetch downloads j into its file, and tells whether it changed. What its sources cannot read is refused, and the file
