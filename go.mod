@@ -5,20 +5,20 @@ go 1.27.3
 require (
 	github.com/klauspost/compress v1.20.5
 	github.com/prometheus/client_golang v1.24.1
-	github.com/wzshiming/anyproxy v0.10.1-0.20261224182353-ded4f6169815
+	github.com/wzshiming/anyproxy v0.10.1-0.20261225184143-3f35e05cf59c
 	github.com/wzshiming/bridge v0.15.1-0.20261224141649-fd7d82d9e751
 	github.com/wzshiming/cmux v0.6.0
 	github.com/wzshiming/hostmatcher v0.0.4
-	github.com/wzshiming/httpproxy v0.7.1
+	github.com/wzshiming/httpproxy v0.7.2-0.20261225184044-fcb4c7cb945b
 	github.com/wzshiming/httpseek v0.8.0
 	github.com/wzshiming/iplocation v0.3.0
 	github.com/wzshiming/netflow v0.0.0-20261224143840-9388dad65948
 	github.com/wzshiming/netflow/netset v0.0.0-20261215140056-bbbfe9f1d8b6
 	github.com/wzshiming/permuteproxy v0.0.7
-	github.com/wzshiming/shadowsocks v0.6.0
-	github.com/wzshiming/socks4 v0.6.0
-	github.com/wzshiming/socks5 v0.10.1-0.20261224122656-81478240d4e6
-	github.com/wzshiming/sshd v0.5.0
+	github.com/wzshiming/shadowsocks v0.6.1-0.20261225184053-385cb739e63d
+	github.com/wzshiming/socks4 v0.6.1-0.20261225184047-c7d643c032a5
+	github.com/wzshiming/socks5 v0.10.1-0.20261225184050-3cb4706c85b6
+	github.com/wzshiming/sshd v0.5.1-0.20261225184056-35ba165a0d84
 	github.com/wzshiming/sshproxy v0.9.0
 	github.com/wzshiming/tproxy v0.0.0-20261224143923-f0694e7f1a72
 	github.com/wzshiming/tun v0.0.0-20261224143909-0af96fa6dae0
