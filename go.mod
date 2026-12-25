@@ -14,10 +14,10 @@ require (
 	github.com/wzshiming/iplocation v0.3.0
 	github.com/wzshiming/netflow v0.0.0-20261224143840-9388dad65948
 	github.com/wzshiming/netflow/netset v0.0.0-20261215140056-bbbfe9f1d8b6
-	github.com/wzshiming/permuteproxy v0.0.7
+	github.com/wzshiming/permuteproxy v0.0.8-0.20261224181257-26f61ada5abc
 	github.com/wzshiming/shadowsocks v0.6.0
 	github.com/wzshiming/socks4 v0.6.0
-	github.com/wzshiming/socks5 v0.10.1-0.20261224122656-81478240d4e6
+	github.com/wzshiming/socks5 v0.10.1-0.20261224174851-0d0dc26b84ef
 	github.com/wzshiming/sshd v0.5.0
 	github.com/wzshiming/sshproxy v0.9.0
 	github.com/wzshiming/tproxy v0.0.0-20261224143923-f0694e7f1a72

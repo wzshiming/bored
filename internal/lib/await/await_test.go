@@ -45,6 +45,35 @@ func TestReaderWaitsAsTheConnItWraps(t *testing.T) {
 	}
 }
 
+// giver gives the socket it wraps, as an association of a SOCKS5 hop does, and relay the conn, as those of a chain do.
+type giver struct {
+	net.Conn
+	socket net.PacketConn
+}
+
+func (g giver) NetPacketConn() net.PacketConn { return g.socket }
+
+type relay struct{ net.Conn }
+
+func (r relay) RelayConn() net.Conn { return r.Conn }
+
+func TestReaderLooksBelowWhatCannotTell(t *testing.T) {
+	socket, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer socket.Close()
+	if Of(socket).wait == nil {
+		t.Skip("a socket does not tell when it has a datagram on this system")
+	}
+	if Of(relay{relay{giver{socket: socket}}}).wait == nil {
+		t.Fatal("the socket below the conns is not found")
+	}
+	if Of(relay{giver{}}).wait != nil {
+		t.Fatal("a conn without a socket tells")
+	}
+}
+
 func TestReaderOfAConnThatCannotTell(t *testing.T) {
 	conn, peer := net.Pipe()
 	defer conn.Close()

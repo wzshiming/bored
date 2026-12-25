@@ -20,7 +20,7 @@ import (
 func proxied(dialer bridge.Dialer, opts udpflow.ProxiedOptions) netflow.PacketListener {
 	if opts.Symmetric {
 		// A conn for each destination: none carries the session, whatever the first one could reach.
-		return udpflow.Proxied(dialer, opts)
+		return udpflow.Proxied(awaitDialer{dialer}, opts)
 	}
 	listen := udpflow.Proxied(coneDialer{dialer}, opts)
 	return netflow.ListenPacketFunc(func(ctx context.Context, network, address string) (net.PacketConn, error) {
@@ -32,6 +32,22 @@ func proxied(dialer bridge.Dialer, opts udpflow.ProxiedOptions) netflow.PacketLi
 		c.PacketConn = inner
 		return c, nil
 	})
+}
+
+// awaitDialer has the conns it dials, each to one destination, tell when they have a datagram, see await.Reader.
+type awaitDialer struct{ bridge.Dialer }
+
+func (d awaitDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	conn, err := d.Dialer.DialContext(ctx, network, address)
+	if err != nil {
+		return nil, err
+	}
+	return awaitConn{Reader: await.Of(conn), Conn: conn}, nil
+}
+
+type awaitConn struct {
+	await.Reader
+	net.Conn
 }
 
 // coneKey is the key of the coneConn a dial is made for, in its ctx.

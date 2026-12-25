@@ -12,6 +12,7 @@ import (
 	"github.com/wzshiming/bored/internal/lib/testutil"
 	"github.com/wzshiming/bridge"
 	"github.com/wzshiming/netflow/addrport"
+	flowdatagram "github.com/wzshiming/netflow/datagram"
 
 	udpflow "github.com/wzshiming/netflow/handler/udp"
 )
@@ -132,5 +133,42 @@ func TestProxiedWaitEndsWithClose(t *testing.T) {
 	conn.Close()
 	if err := ended(t, waited); !errors.Is(err, net.ErrClosed) {
 		t.Fatalf("the wait ends with %v, want %v", err, net.ErrClosed)
+	}
+}
+
+// socketGiver is a conn that tells of no datagram itself, but gives the socket that does, as that of a SOCKS5 hop.
+type socketGiver struct {
+	net.Conn
+	socket net.PacketConn
+}
+
+func (g socketGiver) NetPacketConn() net.PacketConn { return g.socket }
+
+type giverDialer struct{}
+
+func (giverDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	conn, err := (&net.Dialer{}).DialContext(ctx, network, address)
+	if err != nil {
+		return nil, err
+	}
+	return socketGiver{Conn: conn, socket: conn.(*net.UDPConn)}, nil
+}
+
+// The conns of a symmetric session, one to each destination, are read by netflow, which looks for their WaitRead.
+func TestAwaitDialerTellsOfADatagram(t *testing.T) {
+	conn, err := awaitDialer{giverDialer{}}.DialContext(t.Context(), "udp", testutil.UDPEcho(t).String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	waited := make(chan error, 1)
+	go func() { waited <- flowdatagram.Waiter(conn)() }()
+	if _, err := conn.Write([]byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	if err := ended(t, waited); errors.Is(err, errors.ErrUnsupported) {
+		t.Skip("a socket does not tell when it has a datagram on this system")
+	} else if err != nil {
+		t.Fatal(err)
 	}
 }
