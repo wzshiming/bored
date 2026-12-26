@@ -192,8 +192,12 @@ func TestManagerRefreshes(t *testing.T) {
 	idle := func() bool { return !m.Status("l")[0].Loading && !m.Status("o")[0].Loading }
 	eventually(t, "the downloads", idle)
 	s.set("second.example\n")
+	// The server answers only once the state was looked at, as the download may end before that else.
+	s.mu.Lock()
 	m.Refresh("l")
-	if !m.Status("l")[0].Loading {
+	loading := m.Status("l")[0].Loading
+	s.mu.Unlock()
+	if !loading {
 		t.Error("the refresh is not told of")
 	}
 	eventually(t, "the refresh", idle)

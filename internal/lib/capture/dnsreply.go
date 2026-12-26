@@ -31,6 +31,9 @@ func (c dnsReplyConn) ReadFromAddrPort(p []byte) (int, netip.AddrPort, error) {
 	return addrport.ReadFrom(c.packet, p)
 }
 
+// Forward forwards the datagrams of the session, of which it only takes those written; see addrport.Forward.
+func (c dnsReplyConn) Forward(f addrport.ForwardFunc) error { return addrport.Forward(c.packet, f) }
+
 func (c dnsReplyConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	if fromDNSPort(addrport.Of(addr)) {
 		c.reply(p)

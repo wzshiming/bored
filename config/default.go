@@ -29,7 +29,7 @@ func Default() *Config {
 			},
 			// It took less CPU and memory than gvisor on every system in the Transparent proxy benchmarks, at about the
 			// throughput of it, but for a single TCP upload on Windows, which gvisor moved about twice as fast.
-			Stack: StackMixed,
+			Stack: StackSystem,
 		},
 		TPROXY: TPROXY{
 			Rules: []string{

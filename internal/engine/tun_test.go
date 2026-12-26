@@ -137,8 +137,8 @@ func TestFingerprintsTellWhatAChangeConcerns(test *testing.T) {
 		{name: "tun: udp", before: list(tunOn), after: list(direct), changed: []string{"alpha", "beta", "tun"}},
 		{name: "tun: settings", before: list(tunOn), after: list(mtu), changed: []string{"tun"}, restarts: true},
 		{name: "tun: stack", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackGVisor }), changed: []string{"tun"}, restarts: true},
-		// The empty stack is mixed: naming it changes nothing.
-		{name: "tun: default stack named", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackMixed })},
+		// The empty stack is system: naming it changes nothing.
+		{name: "tun: default stack named", before: list(tunOn), after: list(func(c *config.Config) { c.TUN.Stack = config.StackSystem })},
 		// The rules change in the TUN that runs.
 		{name: "tun: rules", before: list(tunOn), after: list(tunRules)},
 		{name: "tun: another way", before: list(tunOn, tunWay("one")), after: list(tunWay("two")), changed: []string{"tun"}},
@@ -726,8 +726,9 @@ func TestTUNServesTheConfiguredStack(test *testing.T) {
 		stack string
 		want  systun.Stack
 	}{
-		{stack: "", want: systun.StackMixed},
+		{stack: "", want: systun.StackSystem},
 		{stack: config.StackGVisor, want: systun.StackGVisor},
+		{stack: config.StackSystem, want: systun.StackSystem},
 		{stack: config.StackMixed, want: systun.StackMixed},
 	} {
 		test.Run(cmp.Or(scenario.stack, "default"), func(test *testing.T) {

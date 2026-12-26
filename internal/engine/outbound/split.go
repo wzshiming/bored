@@ -78,8 +78,10 @@ type escapePacketConn struct {
 	mu   sync.Mutex
 	conn net.PacketConn
 	// reader is that of conn, set with it.
-	reader                      await.Reader
-	closed                      bool
+	reader await.Reader
+	closed bool
+	// peer is the only peer, if Connect told one.
+	peer                        netip.AddrPort
 	readDeadline, writeDeadline time.Time
 	// opened is closed once conn is set or the session closed.
 	opened chan struct{}
@@ -118,9 +120,20 @@ func (c *escapePacketConn) open(destination net.Addr) error {
 		conn.Close()
 		return err
 	}
-	c.conn, c.reader = conn, await.Of(conn)
+	c.conn = await.Ahead(conn)
+	if c.peer.IsValid() {
+		await.Connect(c.conn, c.peer)
+	}
+	c.reader = await.Of(c.conn)
 	close(c.opened)
 	return nil
+}
+
+// Connect tells the only peer of the session, for the socket to come; see await.Connect.
+func (c *escapePacketConn) Connect(peer netip.AddrPort) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.peer = peer
 }
 
 func (c *escapePacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
@@ -143,6 +156,13 @@ func (c *escapePacketConn) WriteToAddrPort(p []byte, addr netip.AddrPort) (int, 
 		}
 	}
 	return addrport.WriteTo(conn, p, addr)
+}
+
+// NetPacketConn is the socket, nil until it is open, see addrport.TryWriteTo and datagram.Waiter.
+func (c *escapePacketConn) NetPacketConn() net.PacketConn {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.conn
 }
 
 // towards is the socket, which it opens for a datagram to addr unless it is.

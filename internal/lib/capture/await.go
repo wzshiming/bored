@@ -65,6 +65,9 @@ func (c awaitingConn) ReadFromAddrPort(p []byte) (int, netip.AddrPort, error) {
 	return addrport.ReadFrom(c.UDPConn, p)
 }
 
+// Forward forwards the datagrams of the session as the conn it wraps does, see addrport.Forward.
+func (c awaitingConn) Forward(f addrport.ForwardFunc) error { return addrport.Forward(c.UDPConn, f) }
+
 // WriteToAddrPort writes as WriteTo does, see package addrport.
 func (c awaitingConn) WriteToAddrPort(p []byte, addr netip.AddrPort) (int, error) {
 	return addrport.WriteTo(c.UDPConn, p, addr)

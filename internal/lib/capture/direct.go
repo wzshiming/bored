@@ -14,7 +14,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/netflow"
+	"github.com/wzshiming/netflow/addrport"
 	"github.com/wzshiming/netflow/netset"
 	"github.com/wzshiming/netflow/rule"
 	"github.com/wzshiming/tproxy"
@@ -240,7 +242,8 @@ func (e *directEscape) ListenPacketTo(ctx context.Context, network, address, des
 		return nil, err
 	}
 	if c, ok := conn.(*net.UDPConn); ok {
-		return &namedPacketConn{UDPConn: c, network: network, resolver: &net.Resolver{PreferGo: true, Dial: e.DialContext}}, nil
+		socket := await.Ahead(c)
+		return &namedPacketConn{UDPConn: c, socket: socket, network: network, resolver: &net.Resolver{PreferGo: true, Dial: e.DialContext}}, nil
 	}
 	return conn, nil
 }
@@ -248,6 +251,8 @@ func (e *directEscape) ListenPacketTo(ctx context.Context, network, address, des
 // namedPacketConn is a UDP socket that sends a datagram to a name as well, which it looks up out of the capture.
 type namedPacketConn struct {
 	*net.UDPConn
+	// socket is what reads and writes the UDPConn, see await.Ahead.
+	socket   net.PacketConn
 	network  string
 	resolver *net.Resolver
 }
@@ -258,24 +263,32 @@ const lookupTimeout = 10 * time.Second
 // WriteTo sends p to addr, looking its name up first unless it is a *net.UDPAddr.
 func (c *namedPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	if a, ok := addr.(*net.UDPAddr); ok {
-		return c.UDPConn.WriteTo(p, a)
+		return c.socket.WriteTo(p, a)
 	}
 	target, err := c.lookup(addr)
 	if err != nil {
 		return 0, &net.OpError{Op: "write", Net: c.network, Source: c.LocalAddr(), Addr: addr, Err: err}
 	}
-	return c.UDPConn.WriteToUDPAddrPort(p, target)
+	return addrport.WriteTo(c.socket, p, target)
 }
 
 // WriteToAddrPort writes as WriteTo does to an IP address, without a *net.UDPAddr for it; see package addrport.
 func (c *namedPacketConn) WriteToAddrPort(p []byte, addr netip.AddrPort) (int, error) {
-	return c.UDPConn.WriteToUDPAddrPort(p, addr)
+	return addrport.WriteTo(c.socket, p, addr)
 }
+
+// NetPacketConn is the conn its datagrams go through, see addrport.TryWriteTo and datagram.Waiter.
+func (c *namedPacketConn) NetPacketConn() net.PacketConn { return c.socket }
 
 // ReadFromAddrPort reads as ReadFrom does, without a *net.UDPAddr for the source; see package addrport.
 func (c *namedPacketConn) ReadFromAddrPort(p []byte) (int, netip.AddrPort, error) {
-	return c.UDPConn.ReadFromUDPAddrPort(p)
+	return addrport.ReadFrom(c.socket, p)
 }
+
+func (c *namedPacketConn) ReadFrom(p []byte) (int, net.Addr, error) { return c.socket.ReadFrom(p) }
+
+// Connect tells the only peer of the socket; see await.Connect.
+func (c *namedPacketConn) Connect(peer netip.AddrPort) { await.Connect(c.socket, peer) }
 
 // lookup is addr in the family of the socket.
 func (c *namedPacketConn) lookup(addr net.Addr) (netip.AddrPort, error) {

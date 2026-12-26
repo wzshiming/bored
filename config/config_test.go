@@ -252,7 +252,7 @@ func TestJSONTags(t *testing.T) {
 		{name: "ip", value: config.IP{IPv4: config.Switch{Enabled: new(false)}, IPv6: config.Switch{Enabled: new(true)}}, keys: []string{"ipv4", "ipv6"}},
 		{
 			name:  "tun",
-			value: config.TUN{Enabled: true, ForwardWay: "w", Name: "a", Addresses: []string{"x"}, MTU: 1, Rules: []string{"x"}, Sets: []config.NetworkSet{{Name: "a", Networks: []string{"x"}}}, StrictRoutes: true, Stack: "mixed", DNS: "d"},
+			value: config.TUN{Enabled: true, ForwardWay: "w", Name: "a", Addresses: []string{"x"}, MTU: 1, Rules: []string{"x"}, Sets: []config.NetworkSet{{Name: "a", Networks: []string{"x"}}}, StrictRoutes: true, Stack: "system", DNS: "d"},
 			keys:  []string{"enabled", "forward_way", "name", "addresses", "mtu", "rules", "sets", "strict_routes", "stack", "dns"},
 		},
 		{

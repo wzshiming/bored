@@ -41,7 +41,7 @@ type ttTUN struct {
 
 // ttServe serves a TUN of options on a fake device until the test ends, or stop is called, and waits for it to be up.
 // flows are how it carries its flows, whose dialers are those of this machine.
-// The device is served with the gVisor stack whatever the plan's: the mixed stack hands TCP to the system's stack
+// The device is served with the gVisor stack whatever the plan's: the others hand TCP to the system's stack
 // through the device's address, which a fake device has none of.
 func ttServe(test *testing.T, options Options, flows ...capture.Flows) *ttTUN {
 	test.Helper()
@@ -104,10 +104,11 @@ func TestTUNServesTheConfiguredStack(test *testing.T) {
 		addresses   []string
 		want        systun.Stack
 	}{
-		{name: "default", want: systun.StackMixed},
-		{name: "default with a peer in one family", addresses: []string{"10.0.0.1/32", "fd00::1/126"}, want: systun.StackMixed},
+		{name: "default", want: systun.StackSystem},
+		{name: "default with a peer in one family", addresses: []string{"10.0.0.1/32", "fd00::1/126"}, want: systun.StackSystem},
 		{name: "default without a peer", addresses: []string{"10.0.0.1/31", "fd00::1/128"}, want: systun.StackGVisor},
 		{name: "gvisor", stack: config.StackGVisor, want: systun.StackGVisor},
+		{name: "system", stack: config.StackSystem, want: systun.StackSystem},
 		{name: "mixed", stack: config.StackMixed, want: systun.StackMixed},
 	} {
 		test.Run(scenario.name, func(test *testing.T) {

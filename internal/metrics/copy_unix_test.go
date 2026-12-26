@@ -21,7 +21,7 @@ type reading struct {
 
 func newReading(t *testing.T, conn net.Conn) *reading {
 	t.Helper()
-	r := &reading{copyReader: newCopyReader(conn, true)}
+	r := &reading{copyReader: newCopyReader(conn, true, nil)}
 	if r.socket == nil {
 		t.Fatalf("a %T is not read as a socket", conn)
 	}
