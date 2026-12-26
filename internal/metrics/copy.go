@@ -11,8 +11,6 @@ const (
 	// copyBufferSize is the size of the buffers of the buffered copy of countedCopy, and the least a splice of it
 	// moves.
 	copyBufferSize = 32 << 10
-	// bulkBufferSize is the size of the buffers of a buffered copy in bulk.
-	bulkBufferSize = 256 << 10
 	// spliceChunkMax is the most bytes countedCopy splices at once, before it counts them.
 	spliceChunkMax = 1 << 20
 )
@@ -74,7 +72,7 @@ func countedCopy(to conns, dst io.Writer, from conns, src io.Reader) (written in
 			received = receivedBy(src)
 		}
 	}
-	reader := newCopyReader(src, received == nil, dst)
+	reader := newCopyReader(src, received == nil)
 	defer reader.release()
 	limited := &io.LimitedReader{R: src}
 	for {
@@ -131,16 +129,13 @@ type copyReader struct {
 	grows bool
 	// bulk tells that the last read filled one of copyBuffers.
 	bulk bool
-	// dst is what the copy writes to, and most the most a read in bulk takes for it, 0 until the first.
-	dst  io.Writer
-	most int
 	// buffer is the buffer held, of pool, nil for none.
 	buffer *[]byte
 	pool   *sync.Pool
 }
 
-func newCopyReader(src io.Reader, grows bool, dst io.Writer) *copyReader {
-	r := &copyReader{src: src, grows: grows, dst: dst}
+func newCopyReader(src io.Reader, grows bool) *copyReader {
+	r := &copyReader{src: src, grows: grows}
 	if splices(src) {
 		r.socket = newSocketReader(src.(net.Conn), r.take, r.release)
 	}
@@ -174,12 +169,6 @@ func (r *copyReader) take() []byte {
 	}
 	if r.buffer == nil {
 		r.buffer, r.pool = pool.Get().(*[]byte), pool
-	}
-	if pool == &bulkBuffers {
-		if r.most == 0 {
-			r.most = min(max(writtenAtOnce(r.dst), copyBufferSize), bulkBufferSize)
-		}
-		return (*r.buffer)[:r.most]
 	}
 	return *r.buffer
 }
