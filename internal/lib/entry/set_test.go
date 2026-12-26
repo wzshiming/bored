@@ -267,6 +267,50 @@ func TestStartRestartsWhatIsNotRunning(t *testing.T) {
 	}
 }
 
+// What still opens, as by a server that does not answer, goes on when it did not change, and is not waited for again.
+func TestStartKeepsWhatIsOpening(t *testing.T) {
+	s := newTestSet(t, fast)
+	var starts, updates, others atomic.Int32
+	answer := make(chan struct{})
+	slow := listening("slow", "127.0.0.1:0", &starts, func(ctx context.Context) (net.Listener, error) {
+		select {
+		case <-answer:
+			return net.Listen("tcp", "127.0.0.1:0")
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	})
+	takes := true
+	slow.Update = func(context.Context) (bool, error) {
+		updates.Add(1)
+		return takes, nil
+	}
+	if err := s.apply(slow); err != nil {
+		t.Fatal(err)
+	}
+	started := time.Now()
+	if err := s.apply(slow, proxy("other", "127.0.0.1:0", &others)); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(started); took >= firstEventTimeout {
+		t.Errorf("applying another took %s", took)
+	}
+	if starts.Load() != 1 || updates.Load() != 1 || !s.rule("other").Running {
+		t.Errorf("%d starts and %d updates, rules = %+v", starts.Load(), updates.Load(), s.Rules())
+	}
+	// It starts anew for what it cannot take, and once it changed.
+	takes = false
+	if err := s.apply(slow); err != nil || starts.Load() != 2 {
+		t.Errorf("%d starts, %v", starts.Load(), err)
+	}
+	takes, slow.Fingerprint = true, "another"
+	if err := s.apply(slow); err != nil || starts.Load() != 3 {
+		t.Errorf("%d starts, %v", starts.Load(), err)
+	}
+	close(answer)
+	s.until(t, "slow", isUp)
+}
+
 // lines is an output of the log.
 type lines struct {
 	mu   sync.Mutex

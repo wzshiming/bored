@@ -73,7 +73,7 @@ func (r *Registry) Sync(rules []Entry) {
 	for _, rule := range rules {
 		entry := r.rules[rule.Name]
 		if entry == nil {
-			entry = &Rule{registry: r, name: rule.Name, count: newCounter(r.lastTick), targets: make(map[targetKey]*counter)}
+			entry = &Rule{registry: r, name: rule.Name, count: newCounter(r.lastTick), targets: make(map[targetKey]*target)}
 		}
 		counters := make(map[hopKey]*counter)
 		entry.ways[Listen] = entry.syncWay(Listen, rule.Listen, counters)
@@ -139,7 +139,7 @@ func (r *Registry) Reset() {
 		entry.started = now
 	}
 	for _, rule := range r.rules {
-		maps.DeleteFunc(rule.targets, func(_ targetKey, count *counter) bool { return count.active.Load() == 0 })
+		maps.DeleteFunc(rule.targets, func(_ targetKey, target *target) bool { return target.active.Load() == 0 })
 		rule.targetsEvicted = 0
 	}
 }
@@ -175,8 +175,8 @@ func (r *Registry) eachCounter(visit func(*counter)) {
 		for _, count := range rule.counters {
 			visit(count)
 		}
-		for _, count := range rule.targets {
-			visit(count)
+		for _, target := range rule.targets {
+			visit(target.counter)
 		}
 		for _, count := range rule.routes {
 			visit(count)
