@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -81,6 +82,14 @@ func (a *Engine) listStatuses() []lists.Status {
 // hostsFileStatuses are the states of the hosts files of the resolvers and of their downloads.
 func (a *Engine) hostsFileStatuses() []lists.Status {
 	return withDownloads(a.hostsFiles.Status(), func(name string) []download.Status { return a.downloads.Status(groupHosts + name) })
+}
+
+// databaseDownloads tells whether an IP location database is being downloaded, and why the last download of one failed.
+func (a *Engine) databaseDownloads() (loading bool, failure string) {
+	for _, status := range a.downloads.Status(groupDatabases) {
+		loading, failure = loading || status.Loading, cmp.Or(failure, status.Error)
+	}
+	return loading, failure
 }
 
 // refreshList reads the files of the list called name again, and has its URLs downloaded again, without waiting for it.

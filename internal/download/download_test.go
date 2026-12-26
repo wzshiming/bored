@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -291,6 +292,47 @@ func TestManagerRefreshesDoNotPutTheNextTryOff(t *testing.T) {
 	eventually(t, "the next try", func() bool { return content(plan) == "first.example\n" })
 }
 
+// It runs in a process of its own, as package http reads the environment once.
+func TestManagerDownloadsThroughTheProxyOfTheEnvironment(t *testing.T) {
+	const child = "BORED_TEST_DOWNLOAD"
+	if os.Getenv(child) == "" {
+		proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "proxied "+r.URL.String()) }))
+		defer proxy.Close()
+		cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$")
+		cmd.Env = append(os.Environ(), child+"=1", "HTTP_PROXY="+proxy.URL, "http_proxy="+proxy.URL, "NO_PROXY=", "no_proxy=")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return
+	}
+	m, _ := newManager(t)
+	file := filepath.Join(t.TempDir(), "file")
+	m.Configure(Plan{Groups: map[string][]value.Target{"a": {{URL: "http://list.invalid/x", File: file, Interval: time.Hour, MaxSize: 1024, Timeout: 5 * time.Second}}}})
+	eventually(t, "the download through the proxy", func() bool {
+		content, _ := os.ReadFile(file)
+		return string(content) == "proxied http://list.invalid/x"
+	})
+}
+
+// Failures in a row put the next try off, but by no more than an hour, or the interval.
+func TestManagerWaitsAfterFailures(t *testing.T) {
+	m, _ := newManager(t)
+	for _, test := range []struct {
+		failures       int
+		interval, want time.Duration
+	}{
+		{0, 15 * 24 * time.Hour, time.Minute},
+		{3, 15 * 24 * time.Hour, 8 * time.Minute},
+		{6, 15 * 24 * time.Hour, time.Hour},
+		{1000, 15 * 24 * time.Hour, time.Hour},
+		{1000, 30 * time.Minute, 30 * time.Minute},
+	} {
+		if got := m.wait(test.failures, test.interval); got != test.want {
+			t.Errorf("wait(%d, %v) = %v, want %v", test.failures, test.interval, got, test.want)
+		}
+	}
+}
+
 // A download that fails, or is no list, leaves the file as it was, and is tried again.
 func TestManagerKeepsWhatItHasWhenADownloadFails(t *testing.T) {
 	s := newServer(t, "first.example\n")
@@ -479,6 +521,14 @@ func TestManagerDownloadsAGroupOnceNeeded(t *testing.T) {
 	m.Configure(plan("b", false))
 	if told != 2 {
 		t.Fatalf("the targets were asked for %d times as the key changed, want 2", told)
+	}
+	asks := New(Options{Through: m.options.Through})
+	t.Cleanup(asks.Close)
+	asks.Configure(plan("a", false))
+	for range 2 {
+		if asks.Need("databases"); len(asks.jobs) != 2 || told != 3 {
+			t.Fatalf("%d downloads once they are needed, of targets asked for %d times", len(asks.jobs), told)
+		}
 	}
 	other := New(Options{Through: m.options.Through})
 	t.Cleanup(other.Close)

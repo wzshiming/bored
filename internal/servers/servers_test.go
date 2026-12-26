@@ -1,6 +1,7 @@
 package servers
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/wzshiming/bored/config"
@@ -25,4 +26,18 @@ func TestCheck(t *testing.T) {
 		// A server named by two that one names is no loop.
 		{Name: "diamond", Value: servers{{Name: "a", URLs: config.Hop{"b", "c"}}, {Name: "b", URLs: config.Hop{"d"}}, {Name: "c", URLs: config.Hop{"d"}}, {Name: "d", URLs: config.Hop{"socks5://d:1"}}}},
 	})
+}
+
+// The servers are listed by the section they are of, without what they stand for; one of servers takes the place of that of
+// the SSH config with its name.
+func TestList(t *testing.T) {
+	configured := []config.Server{{Name: "z", URLs: config.Hop{"socks5://user:secret@z:1"}}, {Name: "a", URLs: config.Hop{"z"}}}
+	all := NewSet(configured, map[string]config.Hop{"z": {"ssh://z:22"}, "b": {"ssh://b:22"}}).Servers()
+	want := []Listed{{"z", "servers"}, {"a", "servers"}, {"b", "ssh_config"}}
+	if got := List(all, len(configured)); !slices.Equal(got, want) {
+		t.Fatalf("List = %+v, want %+v", got, want)
+	}
+	if got := List(nil, 0); got == nil || len(got) != 0 {
+		t.Fatalf("List of none = %#v, want one that is empty", got)
+	}
 }

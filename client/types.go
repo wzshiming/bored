@@ -134,6 +134,72 @@ type Location struct {
 	Private bool `json:"private,omitempty"`
 }
 
+// LocateRequest is what to locate, at most 512 addresses.
+type LocateRequest struct {
+	// Addresses are IP addresses and host names, without a port.
+	Addresses []string `json:"addresses"`
+	// Resolve are the host names that may be resolved, on the machine of the runtime by queries that bypass its proxies.
+	// The others are left out of the answer.
+	Resolve []string `json:"resolve,omitempty"`
+	// Names has the names of the IP addresses looked up in reverse DNS.
+	Names bool `json:"names,omitempty"`
+}
+
+// The values of Located.Status.
+const (
+	// LocatedFound is that of an answer, whose fields are empty where nothing is known of the address.
+	LocatedFound = "found"
+	// LocatedPending is that of an address that is being looked up, as while the databases are downloaded.
+	LocatedPending = "pending"
+	// LocatedFailed is that of an address that could not be located, or a host name that could not be resolved.
+	LocatedFailed = "failed"
+)
+
+// Located is what is known of an address, or of a host name.
+type Located struct {
+	Status string `json:"status"`
+	// IP is the address that is located: for a host name the first public one it resolved to, or else the first.
+	IP string `json:"ip,omitempty"`
+	Location
+	// Org is the organization of the autonomous system, empty when unknown.
+	Org string `json:"org,omitempty"`
+	// Resolved are the addresses a host name resolved to.
+	Resolved []string `json:"resolved,omitempty"`
+	// Names are those reverse DNS tells of an IP address, and NamesPending that it did not answer yet, whatever Status is.
+	Names        []string `json:"names,omitempty"`
+	NamesPending bool     `json:"names_pending,omitempty"`
+	// Error is why the location, or a part of it, is missing.
+	Error string `json:"error,omitempty"`
+}
+
+// The values of GeoIP.State.
+const (
+	// GeoIPDisabled tells that IP location is turned off: nothing is located.
+	GeoIPDisabled = "disabled"
+	// GeoIPIdle tells that no address was looked up yet.
+	GeoIPIdle = "idle"
+	// GeoIPLoading tells that the databases are being downloaded, or read for the first time.
+	GeoIPLoading = "loading"
+	// GeoIPReady tells that the last lookup read them.
+	GeoIPReady = "ready"
+	// GeoIPFailed tells that one could not be downloaded or read.
+	GeoIPFailed = "failed"
+)
+
+// GeoIP is the state of the IP location databases.
+type GeoIP struct {
+	State string `json:"state"`
+	// Error is why, for GeoIPFailed.
+	Error string `json:"error,omitempty"`
+}
+
+// Server is a server a hop may name.
+type Server struct {
+	Name string `json:"name"`
+	// Section is the section of the configuration it is of: servers or ssh_config.
+	Section string `json:"section"`
+}
+
 // List is the state of a list, or of the hosts files of a resolver.
 type List struct {
 	Name string `json:"name"`

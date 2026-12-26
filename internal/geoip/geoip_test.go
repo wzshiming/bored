@@ -38,16 +38,16 @@ func (f *fakeDB) readers() *readers {
 			f.calls++
 			return f.country[addr], f.err
 		},
-		asn: func(addr netip.Addr) (uint32, error) {
+		asn: func(addr netip.Addr) (uint32, string, error) {
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			if err := errors.Join(f.err, f.asnErr); err != nil {
-				return 0, err
+				return 0, "", err
 			}
 			if f.country[addr] == "" {
-				return 0, nil
+				return 0, "", nil
 			}
-			return 15169, nil
+			return 15169, "GOOGLE", nil
 		},
 	}
 }
@@ -70,16 +70,16 @@ func TestLookupFailedIsRetried(t *testing.T) {
 	f := &fakeDB{err: errors.New("download failed")}
 	r := f.resolver()
 
-	if r.failed {
+	if r.state != StateIdle {
 		t.Fatal("the databases failed before a lookup")
 	}
-	if info, err := r.Resolve(context.Background(), addr); err == nil || info != (Info{}) || !r.failed {
+	if info, err := r.Resolve(context.Background(), addr); err == nil || info != (Info{}) || r.state != StateFailed {
 		t.Fatalf("Resolve without the databases = %+v, %v", info, err)
 	}
 
 	f.err = nil
 	f.country = map[netip.Addr]string{addr: "AU"}
-	if info, err := r.Resolve(context.Background(), addr); err != nil || info.Country != "AU" || r.failed {
+	if info, err := r.Resolve(context.Background(), addr); err != nil || info.Country != "AU" || r.state != StateReady {
 		t.Fatalf("Resolve once they are there = %+v, %v, want AU", info, err)
 	}
 }
@@ -98,7 +98,7 @@ func TestLookupPartial(t *testing.T) {
 			now := time.Now()
 			r.now = func() time.Time { return now }
 
-			if info, err := r.Resolve(context.Background(), addr); info != (Info{Country: "AU"}) || err == nil || err.Error() != "asn download failed" || !r.failed {
+			if info, err := r.Resolve(context.Background(), addr); info != (Info{Country: "AU"}) || err == nil || err.Error() != "asn download failed" || r.state != StateFailed {
 				t.Fatalf("Resolve = %+v, %v, want the country alone", info, err)
 			}
 			f.asnErr = nil
@@ -119,7 +119,7 @@ func TestEvict(t *testing.T) {
 	r.now = func() time.Time { return now }
 	for i := range cacheSize {
 		addr := netip.AddrFrom4([4]byte{8, byte(i >> 16), byte(i >> 8), byte(i)})
-		r.cache[addr] = entry{expires: now.Add(time.Hour)}
+		r.cache[addr] = kept[Info]{expires: now.Add(time.Hour)}
 	}
 	r.resolve(r.readers, netip.MustParseAddr("9.9.9.9"))
 	if n := len(r.cache); n != cacheSize*3/4 {
@@ -127,10 +127,10 @@ func TestEvict(t *testing.T) {
 	}
 	// The expired ones go alone when there are any.
 	for i := range cacheSize - len(r.cache) {
-		r.cache[netip.AddrFrom4([4]byte{11, byte(i >> 16), byte(i >> 8), byte(i)})] = entry{expires: now}
+		r.cache[netip.AddrFrom4([4]byte{11, byte(i >> 16), byte(i >> 8), byte(i)})] = kept[Info]{expires: now}
 	}
-	r.evict()
-	if n := len(r.cache); n != cacheSize*3/4-1 {
+	keep(r.cache, netip.MustParseAddr("9.9.9.8"), kept[Info]{expires: now.Add(time.Hour)}, now)
+	if n := len(r.cache); n != cacheSize*3/4 {
 		t.Fatalf("cache holds %d answers after eviction of the expired ones", n)
 	}
 	for addr, e := range r.cache {

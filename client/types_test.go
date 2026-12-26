@@ -7,9 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wzshiming/bored/internal/geoip"
 	"github.com/wzshiming/bored/internal/lib/entry"
 	"github.com/wzshiming/bored/internal/lists"
 	"github.com/wzshiming/bored/internal/metrics"
+	"github.com/wzshiming/bored/internal/servers"
 	"github.com/wzshiming/bored/internal/ways"
 )
 
@@ -49,9 +51,28 @@ func TestTypesAreThoseOfTheAPI(t *testing.T) {
 		{reflect.TypeFor[TraceRequest](), reflect.TypeFor[ways.TraceRequest]()},
 		{reflect.TypeFor[Trace](), reflect.TypeFor[ways.RouteTrace]()},
 		{reflect.TypeFor[List](), reflect.TypeFor[lists.Status]()},
+		{reflect.TypeFor[LocateRequest](), reflect.TypeFor[geoip.LocateRequest]()},
+		{reflect.TypeFor[Located](), reflect.TypeFor[geoip.Located]()},
+		{reflect.TypeFor[GeoIP](), reflect.TypeFor[geoip.Databases]()},
+		{reflect.TypeFor[Server](), reflect.TypeFor[servers.Listed]()},
 	} {
 		if got, want := shape(pair[0]), shape(pair[1]); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s is %v, want %v as %s", pair[0], got, want, pair[1])
+		}
+	}
+	for got, want := range map[string]geoip.Status{
+		LocatedFound: geoip.StatusFound, LocatedPending: geoip.StatusPending, LocatedFailed: geoip.StatusFailed,
+	} {
+		if got != string(want) {
+			t.Errorf("the status %q, want %q", got, want)
+		}
+	}
+	for got, want := range map[string]geoip.State{
+		GeoIPDisabled: geoip.StateDisabled, GeoIPIdle: geoip.StateIdle, GeoIPLoading: geoip.StateLoading,
+		GeoIPReady: geoip.StateReady, GeoIPFailed: geoip.StateFailed,
+	} {
+		if got != string(want) {
+			t.Errorf("the state %q, want %q", got, want)
 		}
 	}
 	for got, want := range map[string]entry.Kind{

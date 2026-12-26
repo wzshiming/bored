@@ -31,12 +31,12 @@ func TestDatabasesAreReadFromTheDownloads(t *testing.T) {
 		t.Fatal(err)
 	}
 	addr := netip.MustParseAddr("8.8.8.8")
-	if _, err := r.Resolve(context.Background(), addr); err == nil || !r.failed {
+	if _, err := r.Resolve(context.Background(), addr); err == nil || r.state != StateFailed {
 		t.Fatalf("a lookup without the databases = %v", err)
 	}
 	// Told again of the same settings, as after a download, it forgets the failure.
-	if err := r.Configure(settings); err != nil || r.failed {
-		t.Fatalf("Configure = %v, failed = %v", err, r.failed)
+	if err := r.Configure(settings); err != nil || r.state != StateIdle {
+		t.Fatalf("Configure = %v, state = %v", err, r.state)
 	}
 	country := func() string {
 		info, _ := r.readers.country(addr)
@@ -52,7 +52,7 @@ func TestDatabasesAreReadFromTheDownloads(t *testing.T) {
 	}
 	download(t, settings, "https://iptoasn.com/data/ip2asn-v4.tsv.gz", "8.8.8.0\t8.8.8.255\t15169\tUS\tGOOGLE\n")
 	eventually("US")
-	if info, err := r.Resolve(context.Background(), addr); err != nil || info != (Info{Country: "US", ASN: 15169}) {
+	if info, err := r.Resolve(context.Background(), addr); err != nil || info != (Info{Country: "US", ASN: 15169, Org: "GOOGLE"}) {
 		t.Fatalf("Resolve = %+v, %v", info, err)
 	}
 	download(t, settings, "https://iptoasn.com/data/ip2asn-v4.tsv.gz", "8.8.8.0\t8.8.8.255\t15169\tCA\tGOOGLE-CANADA\n")

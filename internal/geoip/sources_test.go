@@ -53,19 +53,20 @@ func TestRecordModels(t *testing.T) {
 		src     fakeSource
 		country string
 		asn     uint32
+		org     string
 		err     bool
 	}{
 		{src: fakeSource{v: &sapics.City{CountryCode: "de", City: "Berlin"}}, country: "DE"},
-		{src: fakeSource{v: &sapics.ASN{AsNumber: "15169", AsOrganization: "Google LLC"}}, asn: 15169},
+		{src: fakeSource{v: &sapics.ASN{AsNumber: "15169", AsOrganization: "Google LLC"}}, asn: 15169, org: "Google LLC"},
 		{src: fakeSource{v: &iptoasn.ASN{AsNumber: "0", CountryCode: "None"}}},
-		{src: fakeSource{v: &iplocate.ASN{AsNumber: "AS13335", Name: "Cloudflare"}}, asn: 13335},
+		{src: fakeSource{v: &iplocate.ASN{AsNumber: "AS13335", Name: "Cloudflare"}}, asn: 13335, org: "Cloudflare"},
 		{src: fakeSource{err: fmt.Errorf("%w: ip", iplocation.ErrNotFound)}},
 		{src: fakeSource{err: errors.New("download failed")}, err: true},
 	} {
 		country, cerr := countryReader(tc.src)(addr)
-		asn, aerr := asnReader(tc.src)(addr)
-		if country != tc.country || asn != tc.asn || (cerr != nil) != tc.err || (aerr != nil) != tc.err {
-			t.Errorf("%#v: country %q asn %d errors %v %v", tc.src.v, country, asn, cerr, aerr)
+		asn, org, aerr := asnReader(tc.src)(addr)
+		if country != tc.country || asn != tc.asn || org != tc.org || (cerr != nil) != tc.err || (aerr != nil) != tc.err {
+			t.Errorf("%#v: country %q asn %d org %q errors %v %v", tc.src.v, country, asn, org, cerr, aerr)
 		}
 	}
 }

@@ -40,6 +40,25 @@ func (s Set) Servers() []config.Server {
 	return all
 }
 
+// Listed is a server the hops may name, as the API tells it: without its URLs, which may have credentials.
+type Listed struct {
+	Name string `json:"name"`
+	// Section is the section of the configuration it is of: servers or ssh_config.
+	Section string `json:"section"`
+}
+
+// List lists all, those Set.Servers returned, of which the first configured are of the section servers.
+func List(all []config.Server, configured int) []Listed {
+	list := make([]Listed, len(all))
+	for i, server := range all {
+		list[i] = Listed{Name: server.Name, Section: "ssh_config"}
+		if i < configured {
+			list[i].Section = "servers"
+		}
+	}
+	return list
+}
+
 // Has tells whether there is a server of the name.
 func (s Set) Has(name string) bool { _, ok := s.urls[name]; return ok }
 

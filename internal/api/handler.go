@@ -14,6 +14,9 @@
 //	                                            reads the files of a list, or the hosts files of a resolver, again, and
 //	                                            has those of a URL downloaded again, without waiting for it
 //	reset        POST   /apis/stats/reset       counts the traffic and the dials anew, from zero
+//	geoip        GET    /apis/geoip             the state of the IP location databases
+//	             POST   /apis/geoip/locate      what is known of where addresses are, without waiting for the rest
+//	servers      GET    /apis/servers           the names of the servers a hop may name
 //
 // The bodies are JSON; that of an error is {"error": "why"}.
 package api
@@ -38,6 +41,10 @@ const maxBody = 1 << 20
 // Runtime is what the API shows of the runtime and acts on it by. What is of type any is answered as its JSON.
 type Runtime struct {
 	Status func() entry.Status
+	// GeoIP is the state of the IP location databases, and Servers the servers a hop may name, without their URLs.
+	GeoIP, Servers func() any
+	// Locate tells what is known of the addresses of a request, which decode reads the body of the request into.
+	Locate func(decode func(request any) error) (any, error)
 	// Lists and HostsFiles are the lists and the hosts files of the resolvers as they are read.
 	Lists, HostsFiles func() any
 	// Connections are the open connections, a list, each with its rule, what carries it: those of the rule called only
@@ -68,6 +75,16 @@ func New(runtime Runtime, conf config.API) http.Handler {
 	handle(config.EndpointStatus, "GET /apis/status", func(w http.ResponseWriter, _ *http.Request) { answer(w, runtime.Status()) })
 	handle(config.EndpointLists, "GET /apis/lists", func(w http.ResponseWriter, _ *http.Request) { answer(w, runtime.Lists()) })
 	handle(config.EndpointHostsFiles, "GET /apis/hosts-files", func(w http.ResponseWriter, _ *http.Request) { answer(w, runtime.HostsFiles()) })
+	handle(config.EndpointGeoIP, "GET /apis/geoip", func(w http.ResponseWriter, _ *http.Request) { answer(w, runtime.GeoIP()) })
+	handle(config.EndpointServers, "GET /apis/servers", func(w http.ResponseWriter, _ *http.Request) { answer(w, runtime.Servers()) })
+	handle(config.EndpointGeoIP, "POST /apis/geoip/locate", func(w http.ResponseWriter, r *http.Request) {
+		located, err := runtime.Locate(decoder(w, r))
+		if err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		answer(w, located)
+	})
 	handle(config.EndpointConnections, "GET /apis/connections", func(w http.ResponseWriter, r *http.Request) {
 		answer(w, runtime.Connections(r.URL.Query().Get("rule")))
 	})
@@ -84,11 +101,7 @@ func New(runtime Runtime, conf config.API) http.Handler {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	handle(config.EndpointTrace, "POST /apis/routes/trace", func(w http.ResponseWriter, r *http.Request) {
-		trace, err := runtime.Trace(r.Context(), func(request any) error {
-			decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
-			decoder.DisallowUnknownFields()
-			return decoder.Decode(request)
-		})
+		trace, err := runtime.Trace(r.Context(), decoder(w, r))
 		if err != nil {
 			code := http.StatusBadRequest
 			if errors.Is(err, runtime.NotFound) {
@@ -132,6 +145,15 @@ func authorize(handler http.Handler, token string) http.Handler {
 		}
 		handler.ServeHTTP(w, r)
 	})
+}
+
+// decoder returns what reads the body of r.
+func decoder(w http.ResponseWriter, r *http.Request) func(request any) error {
+	return func(request any) error {
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+		decoder.DisallowUnknownFields()
+		return decoder.Decode(request)
+	}
 }
 
 func answer(w http.ResponseWriter, value any) {
