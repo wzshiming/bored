@@ -32,8 +32,8 @@ func TestCheck(t *testing.T) {
 // the SSH config with its name.
 func TestList(t *testing.T) {
 	configured := []config.Server{{Name: "z", URLs: config.Hop{"socks5://user:secret@z:1"}}, {Name: "a", URLs: config.Hop{"z"}}}
-	all := NewSet(configured, map[string]config.Hop{"z": {"ssh://z:22"}, "b": {"ssh://b:22"}}).Servers()
-	want := []Listed{{"z", "servers"}, {"a", "servers"}, {"b", "ssh_config"}}
+	all := NewSet(configured, []config.Server{{Name: "z", URLs: config.Hop{"ssh://z:22"}}, {Name: "c", URLs: config.Hop{"ssh://c:22"}}, {Name: "b", URLs: config.Hop{"ssh://b:22"}}}).Servers()
+	want := []Listed{{"z", "servers"}, {"a", "servers"}, {"c", "ssh_config"}, {"b", "ssh_config"}}
 	if got := List(all, len(configured)); !slices.Equal(got, want) {
 		t.Fatalf("List = %+v, want %+v", got, want)
 	}

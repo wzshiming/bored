@@ -49,9 +49,9 @@ func Path(c config.SSHConfig) (string, error) {
 	return sshPath(home, file), nil
 }
 
-// Load reads the servers of the SSH config, by Host; none when it is not enabled. A default file that
+// Load reads the servers of the SSH config, by Host, in their order; none when it is not enabled. A default file that
 // does not exist has none; one named that does not exist is an error.
-func Load(c config.SSHConfig) (map[string]config.Hop, error) {
+func Load(c config.SSHConfig) ([]config.Server, error) {
 	if !c.Enabled {
 		return nil, nil
 	}
@@ -70,13 +70,13 @@ func Load(c config.SSHConfig) (map[string]config.Hop, error) {
 		}
 		return nil, fmt.Errorf("ssh_config: %w", err)
 	}
-	servers := map[string]config.Hop{}
+	var servers []config.Server
 	for _, block := range blocks {
 		for _, alias := range block.patterns {
-			if strings.ContainsAny(alias, "*?!") || value.CheckServerName(alias) != nil {
+			if strings.ContainsAny(alias, "*?!") || slices.ContainsFunc(servers, func(s config.Server) bool { return s.Name == alias }) || value.CheckServerName(alias) != nil {
 				continue
 			}
-			servers[alias] = config.Hop{sshServerURL(home, alias, blocks)}
+			servers = append(servers, config.Server{Name: alias, URLs: config.Hop{sshServerURL(home, alias, blocks)}})
 		}
 	}
 	return servers, nil
