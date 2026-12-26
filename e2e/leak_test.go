@@ -60,7 +60,7 @@ var ttE2ELeakProbes = []ttE2ELeakProbe{
 }
 
 // ttE2EVariant sets what the environment picks of conf that the transparent e2e runs again with: the TUN's stack,
-// JUMPWAY_E2E_TUN_STACK (gvisor or mixed), and the backend of TPROXY, JUMPWAY_E2E_TPROXY_BACKEND (such as nftables
+// JUMPWAY_E2E_TUN_STACK (system, mixed or gvisor), and the backend of TPROXY, JUMPWAY_E2E_TPROXY_BACKEND (such as nftables
 // on Linux); unset keeps the defaults.
 func ttE2EVariant(t *testing.T, conf *config.Config) {
 	t.Helper()

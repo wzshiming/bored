@@ -104,13 +104,13 @@ jobs:
     # traffic, which must all go by the way; and a real Chrome gathering WebRTC candidates, whose public address must be
     # the one the server of the way answers STUN with; and on Linux the connections of the runtime while they take each
     # other's place. It runs with the defaults, with the TUN's
-    # other stack, gvisor, and on Linux with the other TPROXY backend, nftables.
+    # other stacks, mixed and gvisor, and on Linux with the other TPROXY backend, nftables.
     - name: Transparent proxy
       if: ${{ !cancelled() && steps.e2e.outcome == 'success' }}
       shell: bash
       run: |
         set -o pipefail
-        variants=(default JUMPWAY_E2E_TUN_STACK=gvisor)
+        variants=(default JUMPWAY_E2E_TUN_STACK=mixed JUMPWAY_E2E_TUN_STACK=gvisor)
         if [ "$RUNNER_OS" = Linux ]; then
           command -v nft || { sudo apt-get update -q && sudo apt-get install -y -q nftables; }
           variants+=(JUMPWAY_E2E_TPROXY_BACKEND=nftables)

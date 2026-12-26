@@ -154,9 +154,9 @@ func (giverDialer) DialContext(ctx context.Context, network, address string) (ne
 	return socketGiver{Conn: conn, socket: conn.(*net.UDPConn)}, nil
 }
 
-// The conns of a symmetric session, one to each destination, are read by netflow, which looks for their WaitRead.
-func TestAwaitDialerTellsOfADatagram(t *testing.T) {
-	conn, err := awaitDialer{giverDialer{}}.DialContext(t.Context(), "udp", testutil.UDPEcho(t).String())
+// The conns of a symmetric session, one to each destination, are read by netflow, which looks for the socket they give.
+func TestGivenSocketTellsOfADatagram(t *testing.T) {
+	conn, err := giverDialer{}.DialContext(t.Context(), "udp", testutil.UDPEcho(t).String())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/netflow"
 	"github.com/wzshiming/netflow/addrport"
 )
@@ -110,7 +109,7 @@ func PacketListener(l netflow.PacketListener, pool func() *Pool) netflow.PacketL
 		if err != nil {
 			return nil, err
 		}
-		return &packetConn{Reader: await.Of(conn), PacketConn: conn, ctx: ctx, pool: pool, opened: pool()}, nil
+		return &packetConn{PacketConn: conn, ctx: ctx, pool: pool, opened: pool()}, nil
 	})
 }
 
@@ -120,7 +119,6 @@ const maxTranslations = 1024
 
 // packetConn is a socket of PacketListener.
 type packetConn struct {
-	await.Reader
 	net.PacketConn
 	// ctx is that of the socket, which ends with its session.
 	ctx  context.Context
@@ -194,6 +192,22 @@ func (c *packetConn) WriteToAddrPort(b []byte, addr netip.AddrPort) (int, error)
 	return addrport.WriteTo(c.PacketConn, b, real)
 }
 
+// TryWriteToAddrPort writes as WriteToAddrPort does, unless that would wait, as the first datagram to a fake address does,
+// whose domain is resolved; see addrport.TryWriteTo.
+func (c *packetConn) TryWriteToAddrPort(b []byte, addr netip.AddrPort) (int, error) {
+	target := addrport.Unmap(addr)
+	if c.poolOf(target.Addr()) != nil {
+		var ok bool
+		if addr, ok = c.lastReal(target); !ok {
+			return 0, addrport.ErrWouldBlock
+		}
+	}
+	return addrport.TryWriteTo(c.PacketConn, b, addr)
+}
+
+// NetPacketConn is the conn its datagrams go through, see addrport.TryWriteTo and datagram.Waiter.
+func (c *packetConn) NetPacketConn() net.PacketConn { return c.PacketConn }
+
 func (c *packetConn) ReadFrom(b []byte) (int, net.Addr, error) {
 	n, addr, err := c.PacketConn.ReadFrom(b)
 	if fake, ok := c.fakeOf(addrport.Of(addr)); ok {
@@ -213,14 +227,11 @@ func (c *packetConn) ReadFromAddrPort(b []byte) (int, netip.AddrPort, error) {
 // realOf returns the real address the datagrams to target, a fake address of p, go to: the one it went to before, or the
 // first of its domain.
 func (c *packetConn) realOf(p *Pool, target netip.AddrPort) (netip.AddrPort, error) {
-	c.mu.RLock()
-	real, ok := c.real[target]
-	last := ok && c.fake[real] == target
-	c.mu.RUnlock()
+	real, last := c.lastReal(target)
 	if last {
 		return real, nil
 	}
-	if ok {
+	if real.IsValid() {
 		// Another fake address of the same real one was sent to since: the replies are to this one from now on.
 		c.mu.Lock()
 		defer c.mu.Unlock()
@@ -247,6 +258,15 @@ func (c *packetConn) realOf(p *Pool, target netip.AddrPort) (netip.AddrPort, err
 	c.fake[real] = target
 	c.translates.Store(true)
 	return real, nil
+}
+
+// lastReal returns the real address the datagrams to target went to before, the zero one if none did, and whether target is
+// the last fake address of that real one sent to, which its replies are to come from.
+func (c *packetConn) lastReal(target netip.AddrPort) (real netip.AddrPort, last bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	real, ok := c.real[target]
+	return real, ok && c.fake[real] == target
 }
 
 // fakeOf returns the fake address a datagram from source comes from, and whether it is a real address datagrams to a

@@ -69,7 +69,7 @@ func (v ttPerfVariant) String() string {
 func ttPerfVariants(t *testing.T) []ttPerfVariant {
 	t.Helper()
 	jumpway, others := ttPerfPrograms()
-	stacks := []string{config.StackGVisor, config.StackMixed}
+	stacks := []string{config.StackSystem, config.StackMixed, config.StackGVisor}
 	var backends []string
 	switch runtime.GOOS {
 	case "linux":

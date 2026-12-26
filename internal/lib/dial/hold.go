@@ -5,7 +5,6 @@ import (
 	"net/netip"
 	"sync"
 
-	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/netflow/addrport"
 )
 
@@ -24,8 +23,10 @@ func (p packets) WriteToAddrPort(b []byte, addr netip.AddrPort) (int, error) {
 	return addrport.WriteTo(p.inner, b, addr)
 }
 
+// NetPacketConn is the conn the datagrams go through, see addrport.TryWriteTo and datagram.Waiter.
+func (p packets) NetPacketConn() net.PacketConn { return p.inner }
+
 type heldPacketConn struct {
-	await.Reader
 	net.PacketConn
 	packets
 	release func()
@@ -33,7 +34,7 @@ type heldPacketConn struct {
 
 // HoldPacketConn is inner, which calls release once closed.
 func HoldPacketConn(inner net.PacketConn, release func()) net.PacketConn {
-	return &heldPacketConn{Reader: await.Of(inner), PacketConn: inner, packets: packets{inner}, release: sync.OnceFunc(release)}
+	return &heldPacketConn{PacketConn: inner, packets: packets{inner}, release: sync.OnceFunc(release)}
 }
 
 func (c *heldPacketConn) ReadFrom(b []byte) (int, net.Addr, error) { return c.packets.ReadFrom(b) }

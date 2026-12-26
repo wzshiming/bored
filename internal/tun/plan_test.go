@@ -167,7 +167,8 @@ func TestPlansTellWhatAChangeRestarts(test *testing.T) {
 	}{
 		{name: "nothing"},
 		{name: "way", config: config.TUN{ForwardWay: "out", DNS: "lan"}},
-		{name: "default stack named", config: config.TUN{Stack: config.StackMixed}},
+		{name: "default stack named", config: config.TUN{Stack: config.StackSystem}},
+		{name: "stack of the same TCP", config: config.TUN{Stack: config.StackMixed}, restarts: true},
 		{name: "stack", config: config.TUN{Stack: config.StackGVisor}, restarts: true},
 		{name: "mtu", config: config.TUN{MTU: 1400}, restarts: true},
 		{name: "name", config: config.TUN{Name: "tt-tun"}, restarts: true},

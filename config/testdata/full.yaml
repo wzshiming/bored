@@ -43,7 +43,7 @@ tun:
   name: jumpway0                    # default jumpway0 on Linux, JumpWay on Windows; macOS picks a utunN
   addresses: [198.18.0.1/30, "fd00:6a77:7761::1/64"] # the default
   mtu: 9000                         # default 9000
-  stack: mixed                      # default mixed, the TCP of the system; or gvisor
+  stack: system                     # default system, the TCP of the system and UDP without a netstack; mixed, UDP in gvisor; or gvisor
   strict_routes: false              # Linux: wins over narrower routes, such as those of a LAN or a VPN
   rules:                            # the first that matches decides; default these, without @office
   - ->@fake_ip                      # keep it first for dns.fake_ip

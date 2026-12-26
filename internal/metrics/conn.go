@@ -140,6 +140,18 @@ func (c *fullConeConn) WriteToAddrPort(buffer []byte, addr netip.AddrPort) (int,
 	return size, err
 }
 
+// Forward forwards the datagrams of the conn, counting each as ReadFrom does; see addrport.Forward. One left to the reader
+// is counted once it is read.
+func (c *fullConeConn) Forward(f addrport.ForwardFunc) error {
+	return addrport.Forward(c.packet, func(p []byte, target netip.AddrPort) error {
+		err := f(p, target)
+		if !errors.Is(err, addrport.ErrWouldBlock) && !errors.Is(err, errors.ErrUnsupported) {
+			c.record(len(p), true)
+		}
+		return err
+	})
+}
+
 type listener struct {
 	net.Listener
 	count *counter

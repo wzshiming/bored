@@ -129,7 +129,7 @@ func (recorder *ttBypassRecorder) opened() int {
 }
 
 // ttNewTUNApp is newTestApp with opener as its TUN and a ttBypassRecorder as what escapes it, so no test opens a real TUN
-// or binds to an interface. Its devices are served with the gVisor stack whatever the config's: the mixed stack hands TCP
+// or binds to an interface. Its devices are served with the gVisor stack whatever the config's: the others hand TCP
 // to the system's stack through the device's address, which a fake device has none of. The e2e tests serve a real TUN with
 // each stack.
 func ttNewTUNApp(test *testing.T, conf *config.Config, opener *capturetest.TUNOpener) (*testApp, *ttBypassRecorder) {

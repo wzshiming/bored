@@ -5,12 +5,14 @@ import (
 	"errors"
 	"net"
 	"net/netip"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/wzshiming/netflow"
+	"github.com/wzshiming/netflow/addrport"
 	"github.com/wzshiming/netflow/handler/dns"
 	"github.com/wzshiming/netflow/rule"
 	"golang.org/x/net/dns/dnsmessage"
@@ -400,6 +402,9 @@ func TestPacketListener(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
+	if _, err := addrport.TryWriteTo(conn, []byte("early"), target); !errors.Is(err, addrport.ErrWouldBlock) {
+		t.Fatalf("try to write to %s before its domain is resolved = %v, want addrport.ErrWouldBlock", target, err)
+	}
 	if _, err := conn.(interface {
 		WriteToAddrPort([]byte, netip.AddrPort) (int, error)
 	}).WriteToAddrPort([]byte("ping"), target); err != nil {
@@ -409,6 +414,13 @@ func TestPacketListener(t *testing.T) {
 	n, from, err := server.ReadFrom(buf)
 	if err != nil || string(buf[:n]) != "ping" {
 		t.Fatalf("the server read %q, %v", buf[:n], err)
+	}
+	if _, err := addrport.TryWriteTo(conn, []byte("again"), target); err == nil {
+		if n, _, err := server.ReadFrom(buf); err != nil || string(buf[:n]) != "again" {
+			t.Fatalf("the server read %q, %v, want again", buf[:n], err)
+		}
+	} else if runtime.GOOS != "windows" || !errors.Is(err, errors.ErrUnsupported) {
+		t.Fatalf("try to write to %s = %v", target, err)
 	}
 	server.WriteTo([]byte("pong"), from)
 	n, source, err := conn.ReadFrom(buf)

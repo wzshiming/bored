@@ -8,18 +8,16 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/wzshiming/bored/internal/lib/await"
 	"github.com/wzshiming/netflow/addrport"
 )
 
 // WrapPacketConn accounts a UDP session's socket as one connection of the rule from the client in ctx, from its first
 // WriteTo, whose destination is its target, until Close.
 func (r *Rule) WrapPacketConn(ctx context.Context, inner net.PacketConn) net.PacketConn {
-	return &packetConn{Reader: await.Of(inner), PacketConn: inner, rule: r, client: clientAddr(ctx), network: clientNetwork(ctx)}
+	return &packetConn{PacketConn: inner, rule: r, client: clientAddr(ctx), network: clientNetwork(ctx)}
 }
 
 type packetConn struct {
-	await.Reader
 	net.PacketConn
 	rule    *Rule
 	client  string
@@ -62,6 +60,9 @@ func (c *packetConn) WriteToAddrPort(p []byte, addr netip.AddrPort) (int, error)
 	c.record(size, false)
 	return size, err
 }
+
+// NetPacketConn is the conn its datagrams go through, see addrport.TryWriteTo and datagram.Waiter.
+func (c *packetConn) NetPacketConn() net.PacketConn { return c.PacketConn }
 
 func (c *packetConn) ReadFrom(p []byte) (int, net.Addr, error) {
 	size, addr, err := c.PacketConn.ReadFrom(p)

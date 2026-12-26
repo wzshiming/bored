@@ -11,15 +11,15 @@ import (
 	"github.com/wzshiming/bored/internal/lib/value"
 )
 
-// Check checks c, named field: an address of a family ip keeps, and for the mixed stack one with a peer, is among its
-// own, and its rules, or the defaults, are rules, which name its sets.
+// Check checks c, named field: an address of a family ip keeps, and for a stack of the system's TCP one with a peer, is
+// among its own, and its rules, or the defaults, are rules, which name its sets.
 func Check(c config.TUN, field string, families config.IP) error {
 	if strings.TrimSpace(c.Name) != c.Name || strings.ContainsAny(c.Name, "/\\") {
 		return fmt.Errorf("%s.name %q must not contain slashes nor start or end with whitespace", field, c.Name)
 	}
 	seen := make(map[ip.Family]bool, 2)
 	// kept tells whether an address is of a family ip keeps, and peered whether such an address's subnet holds another
-	// usable address, a peer the mixed stack needs; the default addresses are of both families, each with a peer.
+	// usable address, a peer the system's TCP needs; the default addresses are of both families, each with a peer.
 	kept := len(c.Addresses) == 0
 	peered := kept
 	for index, address := range c.Addresses {
@@ -52,16 +52,16 @@ func Check(c config.TUN, field string, families config.IP) error {
 	if c.MTU != 0 && (c.MTU < 1280 || c.MTU > 65535) {
 		return fmt.Errorf("%s.mtu %d is out of range (1280-65535)", field, c.MTU)
 	}
-	if err := value.CheckEnum(field+".stack", c.Stack, "", config.StackGVisor, config.StackMixed); err != nil {
-		return fmt.Errorf("%w (gvisor or mixed)", err)
+	if err := value.CheckEnum(field+".stack", c.Stack, "", config.StackSystem, config.StackMixed, config.StackGVisor); err != nil {
+		return fmt.Errorf("%w (system, mixed or gvisor)", err)
 	}
-	if c.Stack == config.StackMixed && !peered {
+	if (c.Stack == config.StackSystem || c.Stack == config.StackMixed) && !peered {
 		return fmt.Errorf("%s.stack %q needs an address of a family ip keeps whose subnet holds another, as an IPv4 one of /30 or wider or an IPv6 one of /126 or wider; stack %q needs none", field, c.Stack, config.StackGVisor)
 	}
 	return capture.CheckRules(field, c.Rules, c.Sets, config.Default().TUN.Rules)
 }
 
-// hasPeer tells whether the subnet of address holds another usable address, a peer the mixed stack needs.
+// hasPeer tells whether the subnet of address holds another usable address, a peer the system's TCP needs.
 func hasPeer(address netip.Prefix) bool {
 	return address.Bits() <= ip.FamilyOf(!address.Addr().Is6()).PeerBits
 }

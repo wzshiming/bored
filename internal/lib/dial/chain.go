@@ -41,7 +41,7 @@ func ExtendChainDialer(ctx context.Context, base, trunk bridge.Dialer, way []bri
 		HopFunc: func(ctx context.Context, index int, previous bridge.Dialer, address string) (bridge.Dialer, error) {
 			if listen != nil && isSOCKS5(address) {
 				// The relay socket is opened on the previous dialer, so every SOCKS5 hop gets base's.
-				previous = PacketDialer{Dialer: previous, ListenPacketConfig: listen}
+				previous = PacketDialer{Dialer: previous, ListenPacketConfig: relaySockets{listen}}
 			}
 			hop, err := chain.Hop(ctx, previous, address)
 			if err != nil || wrap == nil {
