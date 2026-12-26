@@ -10,12 +10,17 @@ import (
 	"github.com/wzshiming/bored/internal/engine"
 	"github.com/wzshiming/bored/internal/lib/log"
 	"github.com/wzshiming/bored/internal/sections"
+	"github.com/wzshiming/bored/internal/sshconfig"
 )
 
 // Validate checks conf, which a program composed or config.Load read, as Start and Reload do before they run it, and
 // returns the first problem found, by the name of its field. It leaves conf as it is, and tells nothing of what is only
 // known once it runs, such as a port that is taken.
 func Validate(conf *config.Config) error { return sections.Validate(conf) }
+
+// SSHServers reads the servers of the section ssh_config, in the order of its file: none when it is not enabled. A program
+// lists them by it, or has a runtime of other privileges, which should not read the file, take them in the section servers.
+func SSHServers(conf config.SSHConfig) ([]config.Server, error) { return sshconfig.Load(conf) }
 
 // Options is what Start runs.
 type Options struct {

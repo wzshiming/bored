@@ -2,7 +2,6 @@ package servers
 
 import (
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -12,33 +11,30 @@ import (
 
 // Set are the servers the hops may name.
 type Set struct {
-	// configured are those of the section servers.
-	configured []config.Server
-	// urls are what each server stands for by its name, those of the SSH config among them.
+	// configured are those of the section servers, and all those of the SSH config too.
+	configured, all []config.Server
+	// urls are what each server stands for by its name.
 	urls map[string]config.Hop
 }
 
-// NewSet are configured, the servers of the section, and loaded, those of the SSH config by name, see sshconfig.Load, of
-// which one that has the name of a configured one is left out.
-func NewSet(configured []config.Server, loaded map[string]config.Hop) Set {
-	urls := make(map[string]config.Hop, len(configured)+len(loaded))
-	maps.Copy(urls, loaded)
+// NewSet are configured, the servers of the section, and loaded, those of the SSH config, see sshconfig.Load, of which one
+// that has the name of a configured one is left out.
+func NewSet(configured, loaded []config.Server) Set {
+	set := Set{configured: configured, all: slices.Clone(configured), urls: make(map[string]config.Hop, len(configured)+len(loaded))}
 	for _, server := range configured {
-		urls[server.Name] = server.URLs
+		set.urls[server.Name] = server.URLs
 	}
-	return Set{configured: configured, urls: urls}
-}
-
-// Servers are the configured servers, then those of the SSH config, by name in order.
-func (s Set) Servers() []config.Server {
-	all := slices.Clone(s.configured)
-	for _, name := range slices.Sorted(maps.Keys(s.urls)) {
-		if !slices.ContainsFunc(s.configured, func(server config.Server) bool { return server.Name == name }) {
-			all = append(all, config.Server{Name: name, URLs: s.urls[name]})
+	for _, server := range loaded {
+		if !set.Has(server.Name) {
+			set.all = append(set.all, server)
+			set.urls[server.Name] = server.URLs
 		}
 	}
-	return all
+	return set
 }
+
+// Servers are the configured servers, then those of the SSH config.
+func (s Set) Servers() []config.Server { return s.all }
 
 // Listed is a server the hops may name, as the API tells it: without its URLs, which may have credentials.
 type Listed struct {

@@ -51,7 +51,7 @@ Host jump bastion
 Host web-*  !web-old
     User deploy
 
-Host web-1
+Host web-1 jump
     HostName=10.0.0.5
 
 Match host db
@@ -77,12 +77,12 @@ Host *
 		t.Fatal(err)
 	}
 	defaultKey := "identity_file=" + filepath.Join(ssh, "id_ed25519")
-	want := map[string]config.Hop{
-		"lab":     {"ssh://fallback@lab.example:22?" + defaultKey},
-		"jump":    {"ssh://alice@bastion.example.com:2222?identity_file=" + filepath.Join(ssh, "work_key")},
-		"bastion": {"ssh://alice@bastion.example.com:2222?identity_file=" + filepath.Join(ssh, "work_key")},
-		"web-1":   {"ssh://deploy@10.0.0.5:22?" + defaultKey},
-		"quoted":  {"ssh://bob@quoted:22?" + defaultKey},
+	want := []config.Server{
+		{Name: "lab", URLs: config.Hop{"ssh://fallback@lab.example:22?" + defaultKey}},
+		{Name: "jump", URLs: config.Hop{"ssh://alice@bastion.example.com:2222?identity_file=" + filepath.Join(ssh, "work_key")}},
+		{Name: "bastion", URLs: config.Hop{"ssh://alice@bastion.example.com:2222?identity_file=" + filepath.Join(ssh, "work_key")}},
+		{Name: "web-1", URLs: config.Hop{"ssh://deploy@10.0.0.5:22?" + defaultKey}},
+		{Name: "quoted", URLs: config.Hop{"ssh://bob@quoted:22?" + defaultKey}},
 	}
 	if !reflect.DeepEqual(servers, want) {
 		t.Fatalf("Load() =\n%v\nwant\n%v", servers, want)

@@ -185,7 +185,7 @@ func TestSSHServers(t *testing.T) {
 	if _, err := ResolveRoutes(&conf, []config.Route{{Hops: []config.Hop{{"jump"}}}}); err != nil {
 		t.Error(err)
 	}
-	if got, want := value.Get(conf.Ways, "w").Hops, []config.Hop{{loaded["jump"][0], "socks5://lab:1080"}, loaded["web-1"]}; !reflect.DeepEqual(got, want) {
+	if got, want := value.Get(conf.Ways, "w").Hops, []config.Hop{{value.Get(loaded, "jump").URLs[0], "socks5://lab:1080"}, value.Get(loaded, "web-1").URLs}; !reflect.DeepEqual(got, want) {
 		t.Errorf("hops = %v, want %v", got, want)
 	}
 	if err := Validate(&config.Config{SSHConfig: config.SSHConfig{Enabled: true, File: "nope"}}); err == nil {
