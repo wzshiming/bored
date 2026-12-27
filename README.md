@@ -26,3 +26,5 @@ if err != nil {
 defer c.Close()
 status, err := c.Status(ctx)
 ```
+
+The metrics are at `metrics.listen`, another address: `Metrics` of a client made of that one reads them.

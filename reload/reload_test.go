@@ -1,4 +1,4 @@
-package main
+package reload
 
 import (
 	"os"
@@ -7,13 +7,13 @@ import (
 )
 
 func TestSentReloadIsNotified(t *testing.T) {
-	reloads, stop, err := notifyReloads()
+	reloads, stop, err := Notify()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stop()
 	for range 2 {
-		if err := sendReload(os.Getpid()); err != nil {
+		if err := Send(os.Getpid()); err != nil {
 			t.Fatal(err)
 		}
 		select {

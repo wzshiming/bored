@@ -3,7 +3,7 @@
 // privileges: run it as an administrator to capture.
 //
 // Another program configures it by the file: it writes the file, then asks for a reload, with SIGHUP or, on every
-// system, `bored -reload PID`, see reload.go. A file that is refused leaves the configuration before
+// system, `bored -reload PID`, see package reload. A file that is refused leaves the configuration before
 // running. What it does shows in its metrics, once metrics.listen in the file has it serve them, and in its REST
 // API once api.listen does, each at a port or a unix socket. What the file names by URL it downloads.
 package main
@@ -20,6 +20,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/wzshiming/bored"
+	"github.com/wzshiming/bored/reload"
 )
 
 func main() {
@@ -28,11 +29,11 @@ func main() {
 	pid := flag.Int("reload", 0, "have the runtime that runs as process `PID` read its configuration again, and exit")
 	flag.Parse()
 	if *pid != 0 {
-		exitOn(sendReload(*pid))
+		exitOn(reload.Send(*pid))
 		return
 	}
 	// First thing, as SIGHUP ends a process that does not ask for it.
-	reloads, stopReloads, err := notifyReloads()
+	reloads, stopReloads, err := reload.Notify()
 	exitOn(err)
 	defer stopReloads()
 	if os.Getenv("GOGC") == "" {

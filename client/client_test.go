@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -220,4 +221,27 @@ func TestNewRefusesWhatIsNoAddress(t *testing.T) {
 			t.Errorf("New(%q) took it", address)
 		}
 	}
+}
+
+func TestClientMetrics(t *testing.T) {
+	address := freeAddress(t)
+	conf := config.Default()
+	conf.Proxies = []config.Proxy{{Name: "main", Listen: "127.0.0.1:0"}}
+	conf.Metrics.Listen = address
+	start(t, t.TempDir(), conf)
+	c := newClient(t, address, "")
+	if text, err := c.Metrics(t.Context()); err != nil || !strings.Contains(string(text), "go_goroutines") {
+		t.Errorf("Metrics() = %s, %v", text, err)
+	}
+	text, err := c.Metrics(t.Context(), "bored_rule_running")
+	if err != nil || strings.Count(string(text), "# TYPE") != 1 || !strings.Contains(string(text), `bored_rule_running{rule="main"} 1`) {
+		t.Errorf("Metrics() of one family = %s, %v", text, err)
+	}
+	// What serves no metrics, such as the API, answers that there is none.
+	api := freeAddress(t)
+	conf = config.Default()
+	conf.API = config.API{Endpoint: config.Endpoint{Listen: api}, Endpoints: []string{"status"}}
+	start(t, t.TempDir(), conf)
+	_, err = newClient(t, api, "").Metrics(t.Context())
+	wantCode(t, "Metrics() of the API", err, http.StatusNotFound)
 }

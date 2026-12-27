@@ -90,6 +90,8 @@ type Kind struct {
 	Compile func(values []string) (Condition, error)
 	// Sniffs tells that a Condition of the kind may answer Sniff, see Table.Sniffs.
 	Sniffs bool
+	// Values are all the values Compile takes, for a kind that has only these; nil for one that takes what is written.
+	Values []string
 	// Cost orders the conditions of a route: those of a lower one are asked first, so that a condition that reads the
 	// Request alone can spare one that asks the Env.
 	Cost int

@@ -4,11 +4,12 @@
 //
 // Start runs it in this process, and the command cmd/bored in one of its own. Either is driven by the configuration file,
 // which a reload reads again with those it names, and, where the configuration serves them, by its metrics and its REST API, which
-// package client asks.
+// package client asks. A program that runs it in a
+// process of its own is asked to reload by package reload.
 //
 // The configuration file is a config.Config, which package config has other programs read and compose, and Validate checks.
 //
-// These three packages are the ones for other programs. Those below internal are the features of the configuration, each a
+// This package, config, client and reload are the ones for other programs. Those below internal are the features of the configuration, each a
 // package that knows no other one, what they share, package sections, which checks them as a whole, and package engine,
 // which has them run together. The tests of this package check that.
 package bored

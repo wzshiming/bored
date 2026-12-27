@@ -27,8 +27,11 @@ import (
 	"github.com/wzshiming/bored/config"
 )
 
-// maxError bounds what is read of the answer that tells an error.
-const maxError = 64 << 10
+// maxError bounds what is read of the answer that tells an error, and maxMetrics of the metrics.
+const (
+	maxError   = 64 << 10
+	maxMetrics = 64 << 20
+)
 
 // Client asks the API at one address. It may be used by several goroutines at once.
 type Client struct {
@@ -137,6 +140,32 @@ func (c *Client) RefreshHostsFiles(ctx context.Context, name string) error {
 // Reset has the traffic and the dials counted anew, from zero.
 func (c *Client) Reset(ctx context.Context) error {
 	return c.do(ctx, http.MethodPost, "/apis/stats/reset", nil, nil)
+}
+
+// Metrics are the metrics in the text format of Prometheus, those of families alone when there are any. They are served
+// at metrics.listen of the configuration, not at api.listen: ask a Client that New made of that address, without a token.
+func (c *Client) Metrics(ctx context.Context, families ...string) ([]byte, error) {
+	path := "/metrics"
+	if len(families) > 0 {
+		path += "?" + url.Values{"name[]": families}.Encode()
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+path, nil)
+	if err != nil {
+		return nil, err
+	}
+	response, err := c.http.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, errorOf(response)
+	}
+	text, err := io.ReadAll(io.LimitReader(response.Body, maxMetrics+1))
+	if err == nil && len(text) > maxMetrics {
+		err = fmt.Errorf("the metrics are longer than %d bytes", maxMetrics)
+	}
+	return text, err
 }
 
 // ask is do for an answer that is a T.

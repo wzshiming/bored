@@ -1,6 +1,6 @@
 //go:build !windows
 
-package main
+package reload
 
 import (
 	"os"
@@ -9,15 +9,15 @@ import (
 	"syscall"
 )
 
-// notifyReloads returns a channel that receives when a reload of this process is asked for, until stop is called.
-func notifyReloads() (signals <-chan struct{}, stop func(), err error) {
+// Notify returns a channel that receives when a reload of this process is asked for, until stop is called.
+func Notify() (signals <-chan struct{}, stop func(), err error) {
 	received, reloads, done := make(chan os.Signal, 1), make(chan struct{}, 1), make(chan struct{})
 	signal.Notify(received, syscall.SIGHUP)
 	go func() {
 		for {
 			select {
 			case <-received:
-				askReload(reloads)
+				ask(reloads)
 			case <-done:
 				return
 			}
@@ -29,8 +29,8 @@ func notifyReloads() (signals <-chan struct{}, stop func(), err error) {
 	}), nil
 }
 
-// sendReload asks the process pid, a runtime, for a reload.
-func sendReload(pid int) error {
+// Send asks the process pid, a runtime that called Notify, for a reload.
+func Send(pid int) error {
 	process, err := os.FindProcess(pid)
 	if err != nil {
 		return err
