@@ -3,12 +3,12 @@ package engine
 import (
 	"context"
 
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/dns"
 	"github.com/wzshiming/bored/internal/dns/resolver"
 	"github.com/wzshiming/bored/internal/engine/probe"
 	"github.com/wzshiming/bored/internal/lib/value"
 	"github.com/wzshiming/bored/internal/lib/virtual"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/noproxy"
 	"github.com/wzshiming/bored/internal/udp"
 	"github.com/wzshiming/bored/internal/ways"

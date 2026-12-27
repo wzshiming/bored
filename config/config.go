@@ -44,10 +44,8 @@ type Config struct {
 	GeoIP GeoIP `yaml:"geoip,omitempty" json:"geoip,omitempty,omitzero"`
 	// Download is how what the configuration names by URL is downloaded, unless what names it tells otherwise.
 	Download Download `yaml:"download,omitempty" json:"download,omitempty,omitzero"`
-	// Metrics is where the metrics are served, in the Prometheus format, at /metrics.
-	Metrics Endpoint `yaml:"metrics,omitempty" json:"metrics,omitempty,omitzero"`
-	// API is where the REST API is served.
-	API API `yaml:"api,omitempty" json:"api,omitempty,omitzero"`
+	// Admin is what other programs see the runtime by, and act on it.
+	Admin Admin `yaml:"admin,omitempty" json:"admin,omitempty,omitzero"`
 }
 
 // Load reads the configuration in file. It refuses a key it does not know, and leaves what the values are to

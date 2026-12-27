@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/geoip"
 	"github.com/wzshiming/bored/internal/lib/entry"
 	"github.com/wzshiming/bored/internal/lists"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/servers"
 	"github.com/wzshiming/bored/internal/ways"
 )

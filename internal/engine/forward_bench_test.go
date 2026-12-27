@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/forwards"
 	"github.com/wzshiming/bored/internal/lib/listen"
-	"github.com/wzshiming/bored/internal/metrics"
 )
 
 // BenchmarkForwardCounted is the relaying of a stream by package forwards between two local TCP sockets, through a

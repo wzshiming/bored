@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,7 +113,7 @@ func testClient(t *testing.T, dir string, listen, address config.Address) {
 		t.Fatal(err)
 	}
 	start(t, dir, &config.Config{
-		API:      config.API{Endpoint: config.Endpoint{Listen: listen}, Token: "secret", Endpoints: config.AllEndpoints},
+		Admin:    config.Admin{API: config.API{Endpoint: config.Endpoint{Listen: listen}, Token: "secret", Endpoints: config.AllEndpoints}},
 		Forwards: []config.Forward{{Name: "echo", Listen: "127.0.0.1:0", Forward: config.Address(target.Addr().String())}},
 		Servers:  []config.Server{{Name: "hk", URLs: config.Hop{"socks5://user:secret@hk.example:1080"}}},
 		Lists:    []config.List{{Name: "ads", Entries: []string{"ads.example"}}},
@@ -203,9 +204,9 @@ func testClient(t *testing.T, dir string, listen, address config.Address) {
 
 func TestClientOfAnEndpointThatIsOff(t *testing.T) {
 	dir := socketDir(t)
-	start(t, dir, &config.Config{API: config.API{
+	start(t, dir, &config.Config{Admin: config.Admin{API: config.API{
 		Endpoint: config.Endpoint{Listen: "unix://./api.sock"}, Endpoints: []string{config.EndpointStatus},
-	}})
+	}}})
 	c := newClient(t, config.Address("unix://"+filepath.Join(dir, "api.sock")), "")
 	if status, err := c.Status(t.Context()); err != nil || len(status.Rules) != 0 {
 		t.Errorf("Status = %+v, %v", status, err)
@@ -219,5 +220,44 @@ func TestNewRefusesWhatIsNoAddress(t *testing.T) {
 		if _, err := client.New(address, ""); err == nil {
 			t.Errorf("New(%q) took it", address)
 		}
+	}
+}
+
+func TestClientMetrics(t *testing.T) {
+	address := freeAddress(t)
+	conf := config.Default()
+	conf.Proxies = []config.Proxy{{Name: "main", Listen: "127.0.0.1:0"}}
+	conf.Admin.Metrics.Listen = address
+	start(t, t.TempDir(), conf)
+	c := newClient(t, address, "")
+	if text, err := c.Metrics(t.Context()); err != nil || !strings.Contains(string(text), "go_goroutines") {
+		t.Errorf("Metrics() = %s, %v", text, err)
+	}
+	text, err := c.Metrics(t.Context(), "bored_rule_running")
+	if err != nil || strings.Count(string(text), "# TYPE") != 1 || !strings.Contains(string(text), `bored_rule_running{rule="main"} 1`) {
+		t.Errorf("Metrics() of one family = %s, %v", text, err)
+	}
+	// What serves no metrics, such as the API, answers that there is none.
+	api := freeAddress(t)
+	conf = config.Default()
+	conf.Admin.API = config.API{Endpoint: config.Endpoint{Listen: api}, Endpoints: []string{"status"}}
+	start(t, t.TempDir(), conf)
+	_, err = newClient(t, api, "").Metrics(t.Context())
+	wantCode(t, "Metrics() of the API", err, http.StatusNotFound)
+}
+
+// TestClientOfOneAddress asks the API and the metrics that share a unix socket.
+func TestClientOfOneAddress(t *testing.T) {
+	dir := socketDir(t)
+	start(t, dir, &config.Config{Admin: config.Admin{
+		API:     config.API{Endpoint: config.Endpoint{Listen: "unix://./admin.sock"}, Endpoints: []string{config.EndpointStatus}},
+		Metrics: config.Endpoint{Listen: "unix://./admin.sock"},
+	}})
+	c := newClient(t, config.Address("unix://"+filepath.Join(dir, "admin.sock")), "")
+	if _, err := c.Status(t.Context()); err != nil {
+		t.Errorf("Status() = %v", err)
+	}
+	if text, err := c.Metrics(t.Context()); err != nil || !strings.Contains(string(text), "go_goroutines") {
+		t.Errorf("Metrics() = %s, %v", text, err)
 	}
 }

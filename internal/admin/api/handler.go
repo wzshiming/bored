@@ -1,5 +1,5 @@
-// Package api is the REST API of the runtime, by which another program sees what it does and acts on it, and its section
-// api of the configuration: where it is served, and what of it. What the runtime runs is told by its configuration file
+// Package api is the REST API of the runtime, by which another program sees what it does and acts on it, and api of
+// the section admin of the configuration: where it is served, and what of it. What the runtime runs is told by its configuration file
 // alone: nothing here changes that.
 //
 // Each endpoint is served only when config.API.Endpoints names it, and is not found otherwise:

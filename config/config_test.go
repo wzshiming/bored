@@ -99,10 +99,10 @@ func TestConfigSections(t *testing.T) {
 			out:  "geoip:\n    enabled: false\n    country: c\n    asn: a\n    resolve_domains: false\n",
 		},
 		{
-			name: "metrics_and_api",
-			in:   "metrics: {listen: '127.0.0.1:9090'}\napi: {enabled: false, listen: 0.0.0.0:9091, token: secret, endpoints: [status]}\n",
-			want: config.Config{Metrics: config.Endpoint{Listen: "127.0.0.1:9090"}, API: config.API{Endpoint: config.Endpoint{Enabled: new(false), Listen: "0.0.0.0:9091"}, Token: "secret", Endpoints: []string{"status"}}},
-			out:  "metrics:\n    listen: 127.0.0.1:9090\napi:\n    enabled: false\n    listen: 0.0.0.0:9091\n    token: secret\n    endpoints:\n        - status\n",
+			name: "admin",
+			in:   "admin: {metrics: {listen: '127.0.0.1:9090'}, api: {enabled: false, listen: 0.0.0.0:9091, token: secret, endpoints: [status]}}\n",
+			want: config.Config{Admin: config.Admin{Metrics: config.Endpoint{Listen: "127.0.0.1:9090"}, API: config.API{Endpoint: config.Endpoint{Enabled: new(false), Listen: "0.0.0.0:9091"}, Token: "secret", Endpoints: []string{"status"}}}},
+			out:  "admin:\n    api:\n        enabled: false\n        listen: 0.0.0.0:9091\n        token: secret\n        endpoints:\n            - status\n    metrics:\n        listen: 127.0.0.1:9090\n",
 		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -142,7 +142,7 @@ func TestParseIsStrict(t *testing.T) {
 		{"unknown_key_of_a_server", "servers: [{name: a, lb: [b]}]", "field lb not found"},
 		{"unknown_key_of_a_set", "tun: {sets: [{name: a, ips: [10.0.0.1]}]}", "field ips not found"},
 		{"unknown_key_of_a_source", "lists: [{name: a, sources: [{path: a}]}]", "field path not found"},
-		{"unknown_key_of_the_api", "api: {host: 127.0.0.1}", "field host not found"},
+		{"unknown_key_of_the_api", "admin: {api: {host: 127.0.0.1}}", "field host not found"},
 		{"unknown_key_of_a_switch", "ip: {ipv6: {disabled: true}}", "field disabled not found"},
 		// What goes by another name here, or in another form.
 		{"rules", "rules:\n- name: a\n  listen: {host: 127.0.0.1, port: 1087}\n  forward: {way: [{lb: ['socks5://hop:1080']}]}", "line 1: field rules not found"},
@@ -229,7 +229,7 @@ func TestJSONTags(t *testing.T) {
 		{
 			name:    "config",
 			value:   config.Config{},
-			omitted: []string{"proxies", "forwards", "tun", "tproxy", "ip", "ways", "servers", "ssh_config", "no_proxy", "udp", "dns", "lists", "geoip", "download", "metrics", "api"},
+			omitted: []string{"proxies", "forwards", "tun", "tproxy", "ip", "ways", "servers", "ssh_config", "no_proxy", "udp", "dns", "lists", "geoip", "download", "admin"},
 		},
 		{
 			name: "whole_config",
@@ -237,9 +237,9 @@ func TestJSONTags(t *testing.T) {
 				Proxies: []config.Proxy{{Name: "a"}}, Forwards: []config.Forward{{Name: "b"}}, TUN: config.TUN{MTU: 1400}, TPROXY: config.TPROXY{Backend: "pf"},
 				IP: config.IP{IPv4: config.Switch{Enabled: new(false)}}, Ways: []config.Way{{Name: "w"}}, Servers: []config.Server{{Name: "s", URLs: config.Hop{"socks5://s:1"}}},
 				SSHConfig: config.SSHConfig{Enabled: true}, NoProxy: config.NoProxy{List: []string{"a"}}, UDP: config.UDP{Idle: 1}, DNS: config.DNS{Default: "d"}, Lists: []config.List{{Name: "l"}},
-				GeoIP: config.GeoIP{ASN: "a"}, Download: config.Download{ForwardWay: "w"}, Metrics: config.Endpoint{Listen: "127.0.0.1:1"}, API: config.API{Token: "t"},
+				GeoIP: config.GeoIP{ASN: "a"}, Download: config.Download{ForwardWay: "w"}, Admin: config.Admin{Metrics: config.Endpoint{Listen: "127.0.0.1:1"}},
 			},
-			keys: []string{"proxies", "forwards", "tun", "tproxy", "ip", "ways", "servers", "ssh_config", "no_proxy", "udp", "dns", "lists", "geoip", "download", "metrics", "api"},
+			keys: []string{"proxies", "forwards", "tun", "tproxy", "ip", "ways", "servers", "ssh_config", "no_proxy", "udp", "dns", "lists", "geoip", "download", "admin"},
 		},
 		{name: "dns", value: config.DNS{Default: "g", Resolvers: []config.Resolver{{Name: "g"}}}, keys: []string{"default", "resolvers"}, omitted: []string{"fake_ip"}},
 		{name: "dns_with_fake_ip", value: config.DNS{FakeIP: config.FakeIP{Enabled: true}}, keys: []string{"fake_ip"}, omitted: []string{"default", "resolvers"}},

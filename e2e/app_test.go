@@ -82,8 +82,8 @@ func startApp(t *testing.T, conf *config.Config, watchdog time.Duration) *testAp
 	// Each keeps its port while a capture that is turned on or off restarts the proxies.
 	free := ttFreeAddresses(t, 3)
 	app := &testApp{dir: t.TempDir(), apiAt: free[0], metricsAt: free[1]}
-	conf.API = config.API{Endpoint: config.Endpoint{Listen: config.Address(app.apiAt)}, Endpoints: []string{config.EndpointStatus}}
-	conf.Metrics = config.Endpoint{Listen: config.Address(app.metricsAt)}
+	conf.Admin.API = config.API{Endpoint: config.Endpoint{Listen: config.Address(app.apiAt)}, Endpoints: []string{config.EndpointStatus}}
+	conf.Admin.Metrics = config.Endpoint{Listen: config.Address(app.metricsAt)}
 	testutil.Put(&conf.Proxies, ttDirect, config.Proxy{Listen: config.Address(free[2]), Protocols: []config.Protocol{{Type: config.ProtocolSOCKS5}}})
 	var err error
 	if app.direct, err = socks5.NewDialer("socks5://" + free[2]); err != nil {

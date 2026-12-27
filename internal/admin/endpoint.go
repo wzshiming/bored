@@ -1,9 +1,9 @@
-// Package endpoint serves HTTP where the configuration tells to, as the metrics and the API are.
-package endpoint
+// Package admin is the section admin of the configuration: it serves the metrics and the REST API, each at its own address
+// or both at one.
+package admin
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
@@ -17,6 +17,28 @@ import (
 	"github.com/wzshiming/bored/internal/lib/log"
 	"github.com/wzshiming/bored/internal/lib/value"
 )
+
+// ErrAPI and ErrMetrics are what errors.Is tells an Error of that name by.
+var (
+	ErrAPI     = errors.New("the API is not served")
+	ErrMetrics = errors.New("the metrics are not served")
+)
+
+// Error is why what is called Name is not served where the configuration tells to.
+type Error struct {
+	Name string
+	Err  error
+}
+
+func (e *Error) Error() string { return e.Name + ": " + e.Err.Error() }
+
+// Unwrap returns why.
+func (e *Error) Unwrap() error { return e.Err }
+
+// Is tells whether target is ErrAPI or ErrMetrics, whichever is that of e.
+func (e *Error) Is(target error) bool {
+	return target == ErrAPI && strings.Contains(e.Name, apiName) || target == ErrMetrics && strings.Contains(e.Name, metricsName)
+}
 
 // Server serves HTTP at one address after another; the zero value serves nothing.
 type Server struct {
@@ -89,7 +111,7 @@ func (s *Server) Serve(name string, at config.Endpoint, key string, handler func
 	}
 	listener, err := s.listen(at.Listen)
 	if err != nil {
-		return fmt.Errorf("%s: %w", name, err)
+		return &Error{Name: name, Err: err}
 	}
 	first := handler()
 	s.handler.Store(&first)

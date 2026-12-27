@@ -1,4 +1,4 @@
-package main
+package reload
 
 import (
 	"fmt"
@@ -12,8 +12,8 @@ func eventName(pid uint32) (*uint16, error) {
 	return windows.UTF16PtrFromString(fmt.Sprintf(`Global\bored-reload-%d`, pid))
 }
 
-// notifyReloads returns a channel that receives when a reload of this process is asked for, until stop is called.
-func notifyReloads() (signals <-chan struct{}, stop func(), err error) {
+// Notify returns a channel that receives when a reload of this process is asked for, until stop is called.
+func Notify() (signals <-chan struct{}, stop func(), err error) {
 	name, err := eventName(windows.GetCurrentProcessId())
 	if err != nil {
 		return nil, nil, err
@@ -36,7 +36,7 @@ func notifyReloads() (signals <-chan struct{}, stop func(), err error) {
 			if err != nil || index != windows.WAIT_OBJECT_0+1 {
 				return
 			}
-			askReload(reloads)
+			ask(reloads)
 		}
 	}()
 	return reloads, sync.OnceFunc(func() {
@@ -47,8 +47,8 @@ func notifyReloads() (signals <-chan struct{}, stop func(), err error) {
 	}), nil
 }
 
-// sendReload asks the process pid, a runtime, for a reload.
-func sendReload(pid int) error {
+// Send asks the process pid, a runtime that called Notify, for a reload.
+func Send(pid int) error {
 	name, err := eventName(uint32(pid))
 	if err != nil {
 		return err

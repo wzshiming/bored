@@ -11,9 +11,9 @@ import (
 	"testing"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/engine/outbound"
 	"github.com/wzshiming/bored/internal/lib/capture"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/noproxy"
 	"github.com/wzshiming/bored/internal/tun"
 	"github.com/wzshiming/hostmatcher"

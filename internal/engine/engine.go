@@ -7,10 +7,11 @@ import (
 	"sync/atomic"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/dns"
 	"github.com/wzshiming/bored/internal/dns/fakeip"
 	"github.com/wzshiming/bored/internal/download"
-	"github.com/wzshiming/bored/internal/engine/endpoint"
 	"github.com/wzshiming/bored/internal/engine/outbound"
 	"github.com/wzshiming/bored/internal/engine/probe"
 	"github.com/wzshiming/bored/internal/geoip"
@@ -19,7 +20,6 @@ import (
 	"github.com/wzshiming/bored/internal/lib/process"
 	"github.com/wzshiming/bored/internal/lib/virtual"
 	"github.com/wzshiming/bored/internal/lists"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/proxies"
 	"github.com/wzshiming/bored/internal/servers"
 	"github.com/wzshiming/bored/internal/tproxy"
@@ -76,8 +76,8 @@ type Engine struct {
 	prober    probe.Prober
 	// virtual are the channels of this process, which a proxy or a forward listens on and a forward leads to.
 	virtual virtual.Network
-	// metricsAt serves the metrics, and apiAt the API, where the configuration tells to.
-	metricsAt, apiAt endpoint.Server
+	// admin serves the metrics and the API where the configuration tells to.
+	admin admin.Servers
 
 	// sockets are those of the runtime while captures are turned on, each of which is made to escape a capture that comes
 	// up or takes other rules, see escape.
@@ -123,8 +123,7 @@ func New(dir string) *Engine {
 		hostsFiles: lists.NewHosts(lists.LogHostsFile),
 		listeners:  map[string]*listener{},
 		bypass:     outbound.Bypass,
-		metricsAt:  endpoint.Server{Dir: dir},
-		apiAt:      endpoint.Server{Dir: dir},
+		admin:      admin.Servers{Dir: dir},
 	}
 	a.tproxy = &capture.DirectTProxy{Routes: a.tunRoutes.Load}
 	a.fake.Expired = func() { a.reapply("") }
@@ -152,8 +151,7 @@ func (a *Engine) Stop() {
 	a.cancel()
 	// None is read again after: Wait waits for the last.
 	a.downloads.Close()
-	a.metricsAt.Stop()
-	a.apiAt.Stop()
+	a.admin.Stop()
 	a.locator.Close()
 	a.lists.Close()
 	a.hostsFiles.Close()

@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin"
 	"github.com/wzshiming/bored/internal/engine"
 	"github.com/wzshiming/bored/internal/lib/log"
 	"github.com/wzshiming/bored/internal/sections"
@@ -39,10 +40,21 @@ type Runtime struct {
 	engine *engine.Engine
 	config string
 	stop   func()
+	// startErr is why some of the configuration did not start with Start.
+	startErr error
 }
 
+// The errors Start, Reload and Runtime.StartError return are these, as errors.Is tells.
+var (
+	// ErrRefused is that of a configuration file that cannot be read or is not valid, of which nothing runs.
+	ErrRefused = engine.ErrRefused
+	// ErrAPI and ErrMetrics are those of a REST API and of metrics that are not served where the configuration tells to.
+	ErrAPI     = admin.ErrAPI
+	ErrMetrics = admin.ErrMetrics
+)
+
 // Start runs the configuration. It fails, and runs nothing, when that is refused, as it cannot be read or is not valid.
-// What fails to start later, such as a proxy whose port is taken, is logged, and tried again.
+// What fails to start later, such as a proxy whose port is taken, is logged, and tried again; StartError tells it.
 func Start(options Options) (*Runtime, error) {
 	if options.Dir == "" {
 		options.Dir = "."
@@ -62,9 +74,14 @@ func Start(options Options) (*Runtime, error) {
 		return nil, err
 	} else if err != nil {
 		log.Error(err, "Apply the configuration")
+		r.startErr = err
 	}
 	return r, nil
 }
+
+// StartError is why some of the configuration did not start with Start, nil when all of it did. It stays as it was then,
+// though what failed is tried again.
+func (r *Runtime) StartError() error { return r.startErr }
 
 // Reload reads the configuration file again and has what changed in it replaced, while the rest goes on. A file that is
 // refused changes nothing. It returns why it is, or what failed to start, which is tried again.

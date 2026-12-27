@@ -2,25 +2,23 @@ package engine
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
 	"github.com/wzshiming/bored/config"
-	"github.com/wzshiming/bored/internal/api"
+	"github.com/wzshiming/bored/internal/admin"
+	"github.com/wzshiming/bored/internal/admin/api"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/geoip"
 	"github.com/wzshiming/bored/internal/lib/entry"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/sections"
 	"github.com/wzshiming/bored/internal/ways"
 )
 
-// serveEndpoints serves the metrics and the API where conf tells to.
-func (a *Engine) serveEndpoints(conf *config.Config) error {
-	return errors.Join(
-		a.metricsAt.Serve("metrics", conf.Metrics, "", a.metricsHandler),
-		a.apiAt.Serve("api", conf.API.Endpoint, api.Key(conf.API), func() http.Handler { return api.New(a.apiRuntime(), conf.API) }),
-	)
+// sites are what conf tells to serve of the metrics and the API.
+func (a *Engine) sites(conf *config.Config) []admin.Site {
+	rest := conf.Admin.API
+	return admin.Sites(conf.Admin, a.metricsHandler, func() http.Handler { return api.New(a.apiRuntime(), rest) })
 }
 
 // metricsHandler serves the traffic and the state of the runtime at /metrics.

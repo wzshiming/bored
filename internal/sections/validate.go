@@ -6,7 +6,7 @@ import (
 	"net/netip"
 
 	"github.com/wzshiming/bored/config"
-	"github.com/wzshiming/bored/internal/api"
+	"github.com/wzshiming/bored/internal/admin/api"
 	"github.com/wzshiming/bored/internal/dns"
 	"github.com/wzshiming/bored/internal/forwards"
 	"github.com/wzshiming/bored/internal/geoip"
@@ -250,21 +250,24 @@ func checkEntryName(section, name string) error {
 
 // validateEndpoints checks where the metrics and the API listen, on addresses none of used does.
 func validateEndpoints(c *config.Config, used addresses) error {
-	if err := api.CheckEndpoints(c.API); err != nil {
+	rest, metrics := c.Admin.API, c.Admin.Metrics
+	if err := api.CheckEndpoints(rest); err != nil {
 		return err
 	}
-	for i, endpoint := range []config.Endpoint{c.Metrics, c.API.Endpoint} {
-		name := []string{"metrics", "api"}[i]
+	for i, endpoint := range []config.Endpoint{metrics, rest.Endpoint} {
+		name := []string{"admin.metrics", "admin.api"}[i]
 		if err := value.CheckEndpoint(endpoint, name); err != nil {
 			return err
 		}
-		if endpoint.IsEnabled() {
+		// The API shares the address of the metrics.
+		shared := i == 1 && metrics.IsEnabled() && metrics.Listen.String() == endpoint.Listen.String()
+		if endpoint.IsEnabled() && !shared {
 			if err := used.claim(name, endpoint.Listen); err != nil {
 				return err
 			}
 		}
 	}
-	return api.CheckAccess(c.API)
+	return api.CheckAccess(rest)
 }
 
 // addresses are what listens on each address of this machine, by its name in the configuration.

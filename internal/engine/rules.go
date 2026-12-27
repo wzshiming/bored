@@ -6,10 +6,10 @@ import (
 	"fmt"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/dns"
 	"github.com/wzshiming/bored/internal/lib/entry"
 	"github.com/wzshiming/bored/internal/lib/value"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/proxies"
 	"github.com/wzshiming/bored/internal/sections"
 	"github.com/wzshiming/bored/internal/tproxy"
