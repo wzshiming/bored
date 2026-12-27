@@ -124,15 +124,15 @@ func TestCollectorTargetInfo(t *testing.T) {
 	registry.mu.Lock()
 	registry.rules["a"].target(targetKey{network: "tcp", address: "192.0.2.80:443", via: "ssh://h:22"})
 	registry.mu.Unlock()
-	const expected = `# HELP jumpway_target_info Host name a DNS reply through the capture last answered with the address of the target, for each target with one.
-# TYPE jumpway_target_info gauge
-jumpway_target_info{host="example.com",network="tcp",rule="a",target="192.0.2.80:443",via="ssh://h:22"} 1
+	const expected = `# HELP bored_target_info Host name a DNS reply through the capture last answered with the address of the target, for each target with one.
+# TYPE bored_target_info gauge
+bored_target_info{host="example.com",network="tcp",rule="a",target="192.0.2.80:443",via="ssh://h:22"} 1
 `
 	collector := NewCollector(registry)
 	if problems, err := testutil.CollectAndLint(collector); err != nil || len(problems) != 0 {
 		t.Fatalf("lint = %v, %v", problems, err)
 	}
-	if err := testutil.CollectAndCompare(collector, strings.NewReader(expected), "jumpway_target_info"); err != nil {
+	if err := testutil.CollectAndCompare(collector, strings.NewReader(expected), "bored_target_info"); err != nil {
 		t.Fatal(err)
 	}
 }

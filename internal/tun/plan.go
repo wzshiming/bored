@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"net/netip"
-	"runtime"
 	"slices"
 	"sync/atomic"
 
@@ -76,7 +75,7 @@ func HostAddresses(c config.TUN) []netip.Addr {
 // runtime's own.
 func deviceOf(c config.TUN) systun.Config {
 	device := systun.DefaultConfig()
-	device.Name = cmp.Or(c.Name, deviceName())
+	device.Name = cmp.Or(c.Name, deviceName)
 	if addresses := value.Networks(c.Addresses); len(addresses) != 0 {
 		device.Addresses = addresses
 	}
@@ -94,13 +93,8 @@ func stackOf(c config.TUN) systun.Stack {
 	return systun.Stack(cmp.Or(c.Stack, config.Default().TUN.Stack))
 }
 
-// deviceName names the TUN interface: jumpway0 and up on Linux, the JumpWay adapter on Windows; macOS picks a utunN.
-func deviceName() string {
-	if runtime.GOOS == "windows" {
-		return "JumpWay"
-	}
-	return "jumpway"
-}
+// deviceName names the TUN interface: bored0 and up on Linux, bored on Windows; macOS picks a utunN.
+const deviceName = "bored"
 
 // LiveRoutes are the destinations the TUN captures, which the sockets of the runtime are kept out of, following the TUN
 // as a reload changes its routes in place. The zero value has none.

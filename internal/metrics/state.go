@@ -8,11 +8,11 @@ import (
 )
 
 var (
-	ruleRunning = prometheus.NewDesc("jumpway_rule_running", "Whether the rule, a proxy, a forward, tun or tproxy, listens or captures, 1, or fails to, 0.", []string{"rule"}, nil)
-	ruleInfo    = prometheus.NewDesc("jumpway_rule_info", "Address the rule listens on, the target of a forward and, while they are up, the interface of the TUN and the backend of the TPROXY capture.",
+	ruleRunning = prometheus.NewDesc("bored_rule_running", "Whether the rule, a proxy, a forward, tun or tproxy, listens or captures, 1, or fails to, 0.", []string{"rule"}, nil)
+	ruleInfo    = prometheus.NewDesc("bored_rule_info", "Address the rule listens on, the target of a forward and, while they are up, the interface of the TUN and the backend of the TPROXY capture.",
 		[]string{"rule", "address", "target", "tun", "tproxy"}, nil)
-	reloadSuccessful = prometheus.NewDesc("jumpway_config_last_reload_successful", "Whether the last configuration was valid and taken, 1, or refused, 0, which leaves the one before running.", nil, nil)
-	reloadTimestamp  = prometheus.NewDesc("jumpway_config_last_reload_success_timestamp_seconds", "Unix timestamp of the last configuration taken.", nil, nil)
+	reloadSuccessful = prometheus.NewDesc("bored_config_last_reload_successful", "Whether the last configuration was valid and taken, 1, or refused, 0, which leaves the one before running.", nil, nil)
+	reloadTimestamp  = prometheus.NewDesc("bored_config_last_reload_success_timestamp_seconds", "Unix timestamp of the last configuration taken.", nil, nil)
 )
 
 // State is what the runtime tells of itself, each function called at every scrape.

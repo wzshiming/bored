@@ -103,8 +103,8 @@ const ttE2EWebRTCPage = `<!doctype html>
 // gathers by default alone.
 func TestE2ETransparentWebRTC(t *testing.T) {
 	ttE2EGate(t)
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" {
-		t.Skip("changes the host's packet filter rules as well; set JUMPWAY_TPROXY_E2E=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" {
+		t.Skip("changes the host's packet filter rules as well; set BORED_TPROXY_E2E=1 to run")
 	}
 	chrome := ttE2EChrome(t)
 
@@ -215,10 +215,10 @@ func TestE2ETransparentWebRTC(t *testing.T) {
 	}
 }
 
-// ttE2EChrome is the Chrome the test drives: JUMPWAY_E2E_CHROME, or the one installed where the system puts it.
+// ttE2EChrome is the Chrome the test drives: BORED_E2E_CHROME, or the one installed where the system puts it.
 func ttE2EChrome(t *testing.T) string {
 	t.Helper()
-	candidates := []string{os.Getenv("JUMPWAY_E2E_CHROME")}
+	candidates := []string{os.Getenv("BORED_E2E_CHROME")}
 	switch runtime.GOOS {
 	case "darwin":
 		candidates = append(candidates, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium")
@@ -243,7 +243,7 @@ func ttE2EChrome(t *testing.T) string {
 			return path
 		}
 	}
-	t.Skip("no Chrome; set JUMPWAY_E2E_CHROME to one")
+	t.Skip("no Chrome; set BORED_E2E_CHROME to one")
 	return ""
 }
 
@@ -295,7 +295,7 @@ func ttE2EGatherWebRTC(t *testing.T, chrome string, page *ttE2EWebRTCServer, stu
 		<-page.results
 	}
 	// Not t.TempDir: a child of Chrome may hold a file of it a moment after Chrome is gone, which would fail its removal.
-	profile, err := os.MkdirTemp("", "jumpway-e2e-chrome-")
+	profile, err := os.MkdirTemp("", "bored-e2e-chrome-")
 	if err != nil {
 		t.Fatal(err)
 	}

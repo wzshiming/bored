@@ -125,13 +125,11 @@ func TestSectionsKnowNoOther(t *testing.T) {
 	})
 }
 
-// TestImportsNothingOfTheProgramAround checks every file below this directory for imports of JumpWay, the program it was
-// split from, and of what is for a program around it to use: asking for administrator privileges, and looking at the
-// other processes.
+// TestImportsNothingOfTheProgramAround checks every file below this directory for imports of what is for a program around
+// it to use: asking for administrator privileges, and looking at the other processes.
 func TestImportsNothingOfTheProgramAround(t *testing.T) {
 	within := func(path, root string) bool { return path == root || strings.HasPrefix(path, root+"/") }
 	ofTheProgram := []string{
-		"github.com/wzshiming/jumpway",
 		"github.com/wzshiming/elevate",
 		"github.com/shirou/gopsutil/v4",
 	}

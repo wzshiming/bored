@@ -69,8 +69,8 @@ func ttE2ELogPacketFilter(t *testing.T, hosts ...string) {
 // address alone, and routes IPv4 alone, so that it runs where IPv6 is missing too.
 func TestE2ETransparentAutoThroughRule(t *testing.T) {
 	ttE2EGate(t)
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" {
-		t.Skip("changes the host's packet filter rules as well; set JUMPWAY_TPROXY_E2E=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" {
+		t.Skip("changes the host's packet filter rules as well; set BORED_TPROXY_E2E=1 to run")
 	}
 
 	proxy := ttStartE2ESOCKS5(t, ttE2ERefusingDialer{}, ttE2EUDPTarget4, ttE2EUDPTarget4Other)

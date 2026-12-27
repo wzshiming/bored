@@ -142,8 +142,8 @@ jobs:
         set -o pipefail
         bin="$RUNNER_TEMP/bin"
         failed=0
-        $SUDO env BORED="$bin/bored$EXE" JUMPWAY_TUN_E2E=1 JUMPWAY_TPROXY_E2E=1 JUMPWAY_E2E_PERF=1 \
-          JUMPWAY_E2E_PERF_SINGBOX="$bin/sing-box$EXE" JUMPWAY_E2E_PERF_MIHOMO="$bin/mihomo$EXE" \
-          JUMPWAY_E2E_PERF_OUT="$RUNNER_TEMP/perf.md" "$bin/e2e.test$EXE" -test.v -test.timeout 25m -test.run '^TestE2EPerfTransparent$' || failed=1
+        $SUDO env BORED="$bin/bored$EXE" BORED_TUN_E2E=1 BORED_TPROXY_E2E=1 BORED_E2E_PERF=1 \
+          BORED_E2E_PERF_SINGBOX="$bin/sing-box$EXE" BORED_E2E_PERF_MIHOMO="$bin/mihomo$EXE" \
+          BORED_E2E_PERF_OUT="$RUNNER_TEMP/perf.md" "$bin/e2e.test$EXE" -test.v -test.timeout 25m -test.run '^TestE2EPerfTransparent$' || failed=1
         if [ -f "$RUNNER_TEMP/perf.md" ]; then cat "$RUNNER_TEMP/perf.md" >> "$GITHUB_STEP_SUMMARY"; fi
         exit "$failed"

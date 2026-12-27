@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const listenAt = "JUMPWAY_HANDOVER_LISTEN"
+const listenAt = "BORED_HANDOVER_LISTEN"
 
 func TestMain(m *testing.M) {
 	if address := os.Getenv(listenAt); address != "" {

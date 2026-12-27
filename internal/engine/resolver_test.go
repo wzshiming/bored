@@ -21,7 +21,7 @@ import (
 // server is.
 func TestWayResolvesByItsDNS(test *testing.T) {
 	envShuntSetenv(test, "", "")
-	server := testutil.DNSZone(test, map[string][]netip.Addr{"app.jumpway.test": {netip.MustParseAddr("127.0.0.1")}})
+	server := testutil.DNSZone(test, map[string][]netip.Addr{"app.bored.test": {netip.MustParseAddr("127.0.0.1")}})
 	empty := testutil.DNSZone(test, nil)
 	target := ttHTTPTarget(test)
 	port := strconv.Itoa(target.Listener.Addr().(*net.TCPAddr).Port)
@@ -63,7 +63,7 @@ func TestWayResolvesByItsDNS(test *testing.T) {
 				test.Fatal(err)
 			}
 			proxyURL := &url.URL{Scheme: "http", Host: app.ruleAddress("resolved")}
-			if code, err := requestThrough(test, proxyURL, "http://app.jumpway.test:"+port+"/"); err != nil || code != http.StatusOK {
+			if code, err := requestThrough(test, proxyURL, "http://app.bored.test:"+port+"/"); err != nil || code != http.StatusOK {
 				test.Fatalf("response through the proxy = %d, %v; want 200", code, err)
 			}
 			if server.Queries.Load() == before {
@@ -72,7 +72,7 @@ func TestWayResolvesByItsDNS(test *testing.T) {
 			if queries := empty.Queries.Load(); queries != 0 {
 				test.Fatalf("the resolver of the borrowed way was asked %d times, want none", queries)
 			}
-			domain := "app.jumpway.test:" + port
+			domain := "app.bored.test:" + port
 			snapshot := waitForSnapshot(test, app, func(snapshot statistics) bool {
 				return slices.Contains(targetsOf(snapshot, "resolved"), domain) &&
 					(mode.queriedBy == "" || slices.Contains(targetsOf(snapshot, mode.queriedBy), mode.queried))
@@ -104,15 +104,15 @@ func targetsOf(snapshot statistics, name string) []string {
 // TestForwardAndRouteResolveByTheDNSOfTheirWay has the target of a forward resolved by the resolver its way names, and
 // what a route sends on as another way by that of the way it names, its own way naming none.
 func TestForwardAndRouteResolveByTheDNSOfTheirWay(test *testing.T) {
-	server := testutil.DNSZone(test, map[string][]netip.Addr{"app.jumpway.test": {netip.MustParseAddr("127.0.0.1")}})
+	server := testutil.DNSZone(test, map[string][]netip.Addr{"app.bored.test": {netip.MustParseAddr("127.0.0.1")}})
 	target := ttHTTPTarget(test)
-	host := "app.jumpway.test:" + strconv.Itoa(target.Listener.Addr().(*net.TCPAddr).Port)
+	host := "app.bored.test:" + strconv.Itoa(target.Listener.Addr().(*net.TCPAddr).Port)
 	app := newTestApp(test, &config.Config{
 		DNS: config.DNS{Resolvers: []config.Resolver{{Name: "local", Servers: []string{"tcp://" + server.TCP.String()}}}},
 		Ways: []config.Way{
 			{Name: "resolved", DNS: "local"},
 			{Name: "routed", Routes: []config.Route{{
-				Match: config.Match{Kinds: map[string][]string{"domain": {"app.jumpway.test"}}}, ForwardWay: "resolved",
+				Match: config.Match{Kinds: map[string][]string{"domain": {"app.bored.test"}}}, ForwardWay: "resolved",
 			}}},
 		},
 		Proxies:  []config.Proxy{testutil.Named("routed", ttHTTPProxy(0, "routed"))},
@@ -182,7 +182,7 @@ func TestWayResolvesByTheHostsOfItsDNS(test *testing.T) {
 		}}
 	}
 	app := newTestApp(test, &config.Config{
-		DNS:     config.DNS{Resolvers: resolvers("app.jumpway.test")},
+		DNS:     config.DNS{Resolvers: resolvers("app.bored.test")},
 		Ways:    []config.Way{{Name: "resolved", DNS: "lan"}},
 		Proxies: []config.Proxy{testutil.Named("resolved", ttHTTPProxy(0, "resolved"))},
 	})
@@ -190,17 +190,17 @@ func TestWayResolvesByTheHostsOfItsDNS(test *testing.T) {
 		test.Fatal(err)
 	}
 	proxyURL := &url.URL{Scheme: "http", Host: app.ruleAddress("resolved")}
-	if code, err := requestThrough(test, proxyURL, "http://app.jumpway.test:"+port+"/"); err != nil || code != http.StatusOK {
+	if code, err := requestThrough(test, proxyURL, "http://app.bored.test:"+port+"/"); err != nil || code != http.StatusOK {
 		test.Fatalf("response through the proxy = %d, %v; want 200", code, err)
 	}
 	address := app.ruleAddress("resolved")
-	if err := app.set(test, func(conf *config.Config) { conf.DNS.Resolvers = resolvers("other.jumpway.test") }); err != nil {
+	if err := app.set(test, func(conf *config.Config) { conf.DNS.Resolvers = resolvers("other.bored.test") }); err != nil {
 		test.Fatal(err)
 	}
 	if app.ruleAddress("resolved") != address {
 		test.Fatal("the proxy restarted as the hosts of its resolver changed")
 	}
-	if code, err := requestThrough(test, proxyURL, "http://other.jumpway.test:"+port+"/"); err != nil || code != http.StatusOK {
+	if code, err := requestThrough(test, proxyURL, "http://other.bored.test:"+port+"/"); err != nil || code != http.StatusOK {
 		test.Fatalf("response to the domain the hosts map now = %d, %v; want 200", code, err)
 	}
 }
@@ -230,7 +230,7 @@ func TestResolverFingerprints(test *testing.T) {
 				testutil.Named("defaulted", ttHTTPProxy(0, "defaulted")),
 				testutil.Named("routed", ttHTTPProxy(0, "routed")),
 			},
-			Forwards: []config.Forward{{Name: "forward", Listen: ttLoopback(0), Forward: "app.jumpway.test:80", ForwardWay: "resolved"}},
+			Forwards: []config.Forward{{Name: "forward", Listen: ttLoopback(0), Forward: "app.bored.test:80", ForwardWay: "resolved"}},
 			TUN:      config.TUN{Enabled: true},
 		}
 	}
@@ -317,13 +317,13 @@ func TestResolverFingerprints(test *testing.T) {
 // address of, and the rest is dialled at the address the resolver answers.
 func TestRoutesComeBeforeTheDNSOfAWay(test *testing.T) {
 	local := netip.MustParseAddr("127.0.0.1")
-	server := testutil.DNSZone(test, map[string][]netip.Addr{"app.jumpway.test": {local}, "refused.jumpway.test": {local}})
+	server := testutil.DNSZone(test, map[string][]netip.Addr{"app.bored.test": {local}, "refused.bored.test": {local}})
 	target := ttHTTPTarget(test)
 	port := strconv.Itoa(target.Listener.Addr().(*net.TCPAddr).Port)
 	app := newTestApp(test, &config.Config{
 		DNS: config.DNS{Resolvers: []config.Resolver{{Name: "local", Servers: []string{"tcp://" + server.TCP.String()}}}},
 		Ways: []config.Way{{Name: "routed", DNS: "local", Routes: []config.Route{
-			{Match: config.Match{Kinds: map[string][]string{"domain": {"refused.jumpway.test"}}}, Action: config.ActionReject},
+			{Match: config.Match{Kinds: map[string][]string{"domain": {"refused.bored.test"}}}, Action: config.ActionReject},
 			{Match: config.Match{Kinds: map[string][]string{"domain": {"localhost"}}}, Action: config.ActionDirect},
 		}}},
 		Proxies: []config.Proxy{testutil.Named("routed", ttHTTPProxy(0, "routed"))},
@@ -332,13 +332,13 @@ func TestRoutesComeBeforeTheDNSOfAWay(test *testing.T) {
 		test.Fatal(err)
 	}
 	proxyURL := &url.URL{Scheme: "http", Host: app.ruleAddress("routed")}
-	if code, err := requestThrough(test, proxyURL, "http://app.jumpway.test:"+port+"/"); err != nil || code != http.StatusOK {
+	if code, err := requestThrough(test, proxyURL, "http://app.bored.test:"+port+"/"); err != nil || code != http.StatusOK {
 		test.Fatalf("response to a domain of the resolver = %d, %v; want 200", code, err)
 	}
 	if server.Queries.Load() == 0 {
 		test.Fatal("the DNS server the way resolves by got no query")
 	}
-	if code, err := requestThrough(test, proxyURL, "http://refused.jumpway.test:"+port+"/"); err == nil && code == http.StatusOK {
+	if code, err := requestThrough(test, proxyURL, "http://refused.bored.test:"+port+"/"); err == nil && code == http.StatusOK {
 		test.Fatal("the way dialled a domain its route refuses, at the address its resolver has of it")
 	}
 	// localhost resolves on this machine alone: the resolver has no address of it, see TestWayFailsWithoutAnAddress.
@@ -349,7 +349,7 @@ func TestRoutesComeBeforeTheDNSOfAWay(test *testing.T) {
 	snapshot := waitForSnapshot(test, app, func(snapshot statistics) bool {
 		return slices.Contains(targetsOf(snapshot, "routed"), server.TCP.String())
 	})
-	if !slices.Contains(targetsOf(snapshot, "routed"), "app.jumpway.test:"+port) {
+	if !slices.Contains(targetsOf(snapshot, "routed"), "app.bored.test:"+port) {
 		test.Errorf("the targets of the proxy, %q, lack the domain it resolved", targetsOf(snapshot, "routed"))
 	}
 }

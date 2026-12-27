@@ -40,7 +40,7 @@ forwards:
 tun:
   enabled: false                    # default false
   forward_way: office
-  name: jumpway0                    # default jumpway0 on Linux, JumpWay on Windows; macOS picks a utunN
+  name: bored0                      # default bored0 on Linux, bored on Windows; macOS picks a utunN
   addresses: [198.18.0.1/30, "fd00:6a77:7761::1/64"] # the default
   mtu: 9000                         # default 9000
   stack: system                     # default system, the TCP of the system and UDP without a netstack; mixed, UDP in gvisor; or gvisor
