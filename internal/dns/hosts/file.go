@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -24,7 +25,38 @@ func Parse(r io.Reader) (*Table, error) {
 // ParseCounted reads a hosts file as Parse does, and also returns how many of its lines were left out: those with more
 // than a comment that map no name.
 func ParseCounted(r io.Reader) (table *Table, skipped int, err error) {
+	entries, skipped, err := readEntries(r)
+	if err != nil {
+		return nil, skipped, err
+	}
+	return New(entries), skipped, nil
+}
+
+// ParseEntries reads a hosts file as Parse does, into one Entry for each name, in the order they first come in, with the
+// addresses of every line it is on, once each.
+func ParseEntries(r io.Reader) ([]Entry, error) {
+	read, _, err := readEntries(r)
+	if err != nil {
+		return nil, err
+	}
 	var entries []Entry
+	index := map[string]int{}
+	for _, entry := range read {
+		i, ok := index[entry.Domain]
+		if !ok {
+			i = len(entries)
+			index[entry.Domain] = i
+			entries = append(entries, Entry{Domain: entry.Domain})
+		}
+		if address := entry.Addresses[0].Unmap(); !slices.Contains(entries[i].Addresses, address) {
+			entries[i].Addresses = append(entries[i].Addresses, address)
+		}
+	}
+	return entries, nil
+}
+
+// readEntries are the entries of the lines of a hosts file, one for each name of each.
+func readEntries(r io.Reader) (entries []Entry, skipped int, err error) {
 	reader := bufio.NewReader(r)
 	for first := true; ; first = false {
 		line, err := reader.ReadString('\n')
@@ -43,7 +75,7 @@ func ParseCounted(r io.Reader) (table *Table, skipped int, err error) {
 			return nil, skipped, err
 		}
 	}
-	return New(entries), skipped, nil
+	return entries, skipped, nil
 }
 
 // parseLine returns the entries of a line of a hosts file, one per name, and whether it has any.

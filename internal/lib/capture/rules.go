@@ -50,10 +50,10 @@ func TUNAddressHosts(addresses []string) []netip.Prefix {
 // left to the relay as well.
 const IPOffSet = "ip_off"
 
-// publicPrefixes are the public networks of a family, IPv6 when is6: the blocks reserved by the IANA taken out of the whole
+// PublicPrefixes are the public networks of a family, IPv6 when is6: the blocks reserved by the IANA taken out of the whole
 // of IPv4, or of 2000::/3, the global unicast addresses of IPv6, which the Internet routes. The rest of IPv6 is unassigned
 // or reserved, and splitting ::/0 around its narrow reserved blocks, as ::1/128, would take hundreds of networks.
-func publicPrefixes(is6 bool) []netip.Prefix {
+func PublicPrefixes(is6 bool) []netip.Prefix {
 	all := netip.MustParsePrefix("0.0.0.0/0")
 	if is6 {
 		all = netip.MustParsePrefix("2000::/3")
@@ -71,10 +71,10 @@ func publicPrefixes(is6 bool) []netip.Prefix {
 func ipOff(families config.IP) []netip.Prefix {
 	var off []netip.Prefix
 	if !families.IPv4.IsEnabled() {
-		off = append(off, publicPrefixes(false)...)
+		off = append(off, PublicPrefixes(false)...)
 	}
 	if !families.IPv6.IsEnabled() {
-		off = append(off, publicPrefixes(true)...)
+		off = append(off, PublicPrefixes(true)...)
 	}
 	return off
 }

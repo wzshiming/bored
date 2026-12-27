@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 
 	"github.com/wzshiming/bored/internal/lib/log"
-	"github.com/wzshiming/bored/internal/proxies/atomicfile"
+	"github.com/wzshiming/bored/atomicfile"
 	"golang.org/x/crypto/ssh"
 )
 
