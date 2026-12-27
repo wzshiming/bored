@@ -116,7 +116,7 @@ func (a *Engine) reread() error {
 		a.applyMu.Unlock()
 		return nil
 	}
-	if !slices.Equal(noproxy.GetList(conf.NoProxy, a.dir), a.noProxy) {
+	if !slices.Equal(noproxy.GetList(conf.NoProxy, a.dir, nil), a.noProxy) {
 		a.applyMu.Unlock()
 		a.reapply("")
 		return nil

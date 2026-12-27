@@ -33,7 +33,7 @@ func TestGetListFromFiles(t *testing.T) {
 		noProxy := config.NoProxy{FromFile: []string{"./no_proxy.txt", "~/no_proxy.txt"}}
 		want := []string{"home.example", hostname}
 		slices.Sort(want)
-		if got := GetList(noProxy, dir); !reflect.DeepEqual(got, want) {
+		if got := GetList(noProxy, dir, nil); !reflect.DeepEqual(got, want) {
 			t.Fatalf("GetList(%q) = %v, want %v", dir, got, want)
 		}
 	}
@@ -50,7 +50,7 @@ func TestGetListOfDownloads(t *testing.T) {
 	if got := URLs(noProxy); !slices.Equal(got, []string{url}) || len(noProxy.FromFile) != 2 {
 		t.Fatalf("URLs = %v", got)
 	}
-	if got := GetList(noProxy, dir); !slices.Equal(got, []string{"inline.example"}) {
+	if got := GetList(noProxy, dir, nil); !slices.Equal(got, []string{"inline.example"}) {
 		t.Fatalf("GetList before the download = %v", got)
 	}
 	file := value.CacheFile(CacheDir(dir), url)
@@ -60,7 +60,7 @@ func TestGetListOfDownloads(t *testing.T) {
 	if err := os.WriteFile(file, []byte("remote.example\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := GetList(noProxy, dir); !slices.Equal(got, []string{"inline.example", "remote.example"}) {
+	if got := GetList(noProxy, dir, nil); !slices.Equal(got, []string{"inline.example", "remote.example"}) {
 		t.Fatalf("GetList = %v", got)
 	}
 }

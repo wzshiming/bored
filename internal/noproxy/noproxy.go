@@ -80,21 +80,13 @@ func openSource(configDir, file string) (*os.File, error) {
 	return os.Open(path)
 }
 
-// GetList is Read, which logs the sources that cannot be read.
-func GetList(c config.NoProxy, configDir string) []string {
-	return Read(c, configDir, func(err error, file string, line int) {
-		if line == 0 {
-			log.Error(err, "Open File", "file", file)
-			return
-		}
-		log.Error(err, "Open File", "file", file, "line", line)
-	})
-}
-
-// Read merges the entries of every source, sorted and without duplicates; configDir resolves the files that start
+// GetList merges the entries of every source, sorted and without duplicates; configDir resolves the files that start
 // with "." and holds the downloads. A source that cannot be read is told to report, with line 0 when it does not open,
-// and skipped, and one not downloaded yet skipped.
-func Read(c config.NoProxy, configDir string, report func(err error, file string, line int)) []string {
+// and skipped, and one not downloaded yet skipped. A nil report logs them.
+func GetList(c config.NoProxy, configDir string, report func(err error, file string, line int)) []string {
+	if report == nil {
+		report = logUnread
+	}
 	set := map[string]struct{}{}
 	for _, item := range c.List {
 		addEntries(set, item)
@@ -130,6 +122,15 @@ func Read(c config.NoProxy, configDir string, report func(err error, file string
 	}
 	sort.Strings(list)
 	return list
+}
+
+// logUnread logs a source that cannot be read.
+func logUnread(err error, file string, line int) {
+	if line == 0 {
+		log.Error(err, "Open File", "file", file)
+		return
+	}
+	log.Error(err, "Open File", "file", file, "line", line)
 }
 
 // addEntries adds the comma-separated entries of val to set, trimmed of whitespace.
