@@ -13,7 +13,7 @@ import (
 // ListFormat is a format of lists, which a source of a list names by Name.
 type ListFormat struct {
 	Name string
-	// Options are the names of the options the format takes, sorted.
+	// Options are the names of the options the format takes, in the order to offer them.
 	Options []string
 }
 
@@ -22,9 +22,7 @@ func ListFormats() []ListFormat {
 	var formats []ListFormat
 	for _, name := range lists.Formats() {
 		format, _ := lists.FormatOf(name)
-		options := slices.Clone(format.Options)
-		slices.Sort(options)
-		formats = append(formats, ListFormat{Name: name, Options: options})
+		formats = append(formats, ListFormat{Name: name, Options: slices.Clone(format.Options)})
 	}
 	return formats
 }
