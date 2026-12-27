@@ -4,12 +4,15 @@ A headless proxy runtime that proxies, routes and captures traffic by a [configu
 
 ## REST API
 
-`api.listen` serves the REST API at a port, or at a unix socket that only the user bored runs as, and root, may connect to:
+`admin.api.listen` serves the REST API at a port, or at a unix socket that only the user bored runs as, and root, may connect to:
 
 ```yaml
-api:
-  listen: unix:///run/bored.sock
-  endpoints: [status, connections]
+admin:
+  api:
+    listen: unix:///run/bored.sock
+    endpoints: [status, connections]
+  metrics:
+    listen: unix:///run/bored.sock # the same: one socket serves both
 ```
 
 ```bash
@@ -27,4 +30,4 @@ defer c.Close()
 status, err := c.Status(ctx)
 ```
 
-The metrics are at `metrics.listen`, another address: `Metrics` of a client made of that one reads them.
+The metrics are at `admin.metrics.listen`: `Metrics` of a client made of that address reads them, which is the client above where the two are the same.

@@ -30,7 +30,7 @@ func TestRunFollowsTheFile(t *testing.T) {
 	}
 	address := listener.Addr().(*net.TCPAddr)
 	listener.Close()
-	head := fmt.Sprintf("metrics: {listen: '127.0.0.1:%d'}\n", address.Port)
+	head := fmt.Sprintf("admin: {metrics: {listen: '127.0.0.1:%d'}}\n", address.Port)
 	write(t, file, head+"proxies:\n- {name: alpha, listen: '127.0.0.1:0'}\n")
 
 	ctx, cancel := context.WithCancel(context.Background())

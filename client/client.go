@@ -1,4 +1,4 @@
-// Package client asks the REST API of a runtime that runs in another process, where api.listen of its configuration has it
+// Package client asks the REST API of a runtime that runs in another process, where admin.api.listen of its configuration has it
 // served: at a port or, as a program beside it on the same machine does best, at a unix socket.
 //
 //	c, err := client.New("unix:///run/bored.sock", "")
@@ -8,7 +8,7 @@
 //	defer c.Close()
 //	status, err := c.Status(ctx)
 //
-// Each call takes an endpoint of config.API.Endpoints, and fails with an *Error where the configuration does not name it.
+// Each call takes an endpoint of config.Admin.API.Endpoints, and fails with an *Error where the configuration does not name it.
 package client
 
 import (
@@ -40,7 +40,7 @@ type Client struct {
 }
 
 // New returns a client of the API at address, written as config.Endpoint.Listen: host:port, or unix://PATH. The path is as
-// this process takes it: a leading tilde or dot has no meaning of its own. token is config.API.Token, empty for none. It
+// this process takes it: a leading tilde or dot has no meaning of its own. token is config.Admin.API.Token, empty for none. It
 // connects to nothing yet.
 func New(address config.Address, token string) (*Client, error) {
 	// No proxy of the environment is told the token.
@@ -143,7 +143,7 @@ func (c *Client) Reset(ctx context.Context) error {
 }
 
 // Metrics are the metrics in the text format of Prometheus, those of families alone when there are any. They are served
-// at metrics.listen of the configuration, not at api.listen: ask a Client that New made of that address, without a token.
+// at admin.metrics.listen of the configuration: ask a Client that New made of that address, which may be that of the API.
 func (c *Client) Metrics(ctx context.Context, families ...string) ([]byte, error) {
 	path := "/metrics"
 	if len(families) > 0 {

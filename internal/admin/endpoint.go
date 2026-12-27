@@ -1,5 +1,6 @@
-// Package endpoint serves HTTP where the configuration tells to, as the metrics and the API are.
-package endpoint
+// Package admin is the section admin of the configuration: it serves the metrics and the REST API, each at its own address
+// or both at one.
+package admin
 
 import (
 	"errors"
@@ -36,7 +37,7 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // Is tells whether target is ErrAPI or ErrMetrics, whichever is that of e.
 func (e *Error) Is(target error) bool {
-	return e.Name == "api" && target == ErrAPI || e.Name == "metrics" && target == ErrMetrics
+	return target == ErrAPI && strings.Contains(e.Name, apiName) || target == ErrMetrics && strings.Contains(e.Name, metricsName)
 }
 
 // Server serves HTTP at one address after another; the zero value serves nothing.

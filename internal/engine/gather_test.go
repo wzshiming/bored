@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
-	"github.com/wzshiming/bored/internal/metrics"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 )
 
 // statistics are what the Prometheus metrics of a registry tell of each rule, by name, with its live connections.

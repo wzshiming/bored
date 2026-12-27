@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin"
 	"github.com/wzshiming/bored/internal/engine"
-	"github.com/wzshiming/bored/internal/engine/endpoint"
 	"github.com/wzshiming/bored/internal/lib/log"
 	"github.com/wzshiming/bored/internal/sections"
 	"github.com/wzshiming/bored/internal/sshconfig"
@@ -49,8 +49,8 @@ var (
 	// ErrRefused is that of a configuration file that cannot be read or is not valid, of which nothing runs.
 	ErrRefused = engine.ErrRefused
 	// ErrAPI and ErrMetrics are those of a REST API and of metrics that are not served where the configuration tells to.
-	ErrAPI     = endpoint.ErrAPI
-	ErrMetrics = endpoint.ErrMetrics
+	ErrAPI     = admin.ErrAPI
+	ErrMetrics = admin.ErrMetrics
 )
 
 // Start runs the configuration. It fails, and runs nothing, when that is refused, as it cannot be read or is not valid.

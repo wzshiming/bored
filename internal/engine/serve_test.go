@@ -43,7 +43,7 @@ func TestMetricsAreServedWhereTheConfigTells(t *testing.T) {
 	app := newTestApp(t, &config.Config{})
 	apply := func(metrics config.Endpoint, listen config.Address) {
 		t.Helper()
-		ttSaveAndReload(t, app, &config.Config{Metrics: metrics, Proxies: []config.Proxy{{Name: "a", Listen: listen}}})
+		ttSaveAndReload(t, app, &config.Config{Admin: config.Admin{Metrics: metrics}, Proxies: []config.Proxy{{Name: "a", Listen: listen}}})
 	}
 	at := func(address config.Address) config.Endpoint { return config.Endpoint{Listen: address} }
 	apply(at(first), ttLoopback(0))
@@ -80,7 +80,7 @@ func TestAPIIsServedWhereTheConfigTells(t *testing.T) {
 		t.Fatal(err)
 	}
 	conf := &config.Config{
-		API:     config.API{Endpoint: config.Endpoint{Listen: address}, Token: "secret", Endpoints: config.AllEndpoints},
+		Admin:   config.Admin{API: config.API{Endpoint: config.Endpoint{Listen: address}, Token: "secret", Endpoints: config.AllEndpoints}},
 		Proxies: []config.Proxy{{Name: "a", Listen: ttLoopback(0), ForwardWay: "filtered"}},
 		Ways: []config.Way{{Name: "filtered",
 			Routes: []config.Route{{Match: config.Match{Kinds: map[string][]string{"domain": {"blocked.example"}}}, Action: config.ActionReject}},
@@ -203,7 +203,7 @@ func TestAPIIsServedWhereTheConfigTells(t *testing.T) {
 
 	// An endpoint no longer named is off, and a new token takes the place of the one before.
 	changed := *conf
-	changed.API.Endpoints = []string{config.EndpointLists}
+	changed.Admin.API.Endpoints = []string{config.EndpointLists}
 	ttSaveAndReload(t, app, &changed)
 	if code, _ := do(http.MethodGet, "/apis/status", "secret", ""); code != http.StatusNotFound {
 		t.Fatalf("an endpoint that is off = %d", code)
@@ -211,7 +211,7 @@ func TestAPIIsServedWhereTheConfigTells(t *testing.T) {
 	if code, _ := do(http.MethodGet, "/apis/lists", "secret", ""); code != http.StatusOK {
 		t.Fatalf("the endpoint left on = %d", code)
 	}
-	changed.API.Token = "other"
+	changed.Admin.API.Token = "other"
 	ttSaveAndReload(t, app, &changed)
 	if code, _ := do(http.MethodGet, "/apis/status", "secret", ""); code != http.StatusUnauthorized {
 		t.Fatalf("the token before is still taken: %d", code)

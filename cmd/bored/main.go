@@ -4,8 +4,8 @@
 //
 // Another program configures it by the file: it writes the file, then asks for a reload, with SIGHUP or, on every
 // system, `bored -reload PID`, see package reload. A file that is refused leaves the configuration before
-// running. What it does shows in its metrics, once metrics.listen in the file has it serve them, and in its REST
-// API once api.listen does, each at a port or a unix socket. What the file names by URL it downloads.
+// running. What it does shows in its metrics, once admin.metrics.listen in the file has it serve them, and in its REST
+// API once admin.api.listen does, each at a port or a unix socket. What the file names by URL it downloads.
 package main
 
 import (

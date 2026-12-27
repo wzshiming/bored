@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/wzshiming/bored/config"
+	"github.com/wzshiming/bored/internal/admin/metrics"
 	"github.com/wzshiming/bored/internal/lib/dial"
 	"github.com/wzshiming/bored/internal/lib/testutil"
 	"github.com/wzshiming/bored/internal/lib/value"
-	"github.com/wzshiming/bored/internal/metrics"
 	"github.com/wzshiming/bored/internal/udp"
 	"github.com/wzshiming/bored/internal/ways"
 	"github.com/wzshiming/bridge/chain"

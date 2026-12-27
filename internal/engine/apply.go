@@ -67,12 +67,12 @@ func (a *Engine) apply(conf *config.Config, retried string) error {
 	a.entries.Settle(specs, retried)
 	a.forget(rules)
 	// What starts may take over the address of an endpoint that moves or is turned off.
-	a.metricsAt.Release(conf.Metrics)
-	a.apiAt.Release(conf.API.Endpoint)
+	sites := a.sites(conf)
+	a.admin.Release(sites)
 	err := a.entries.Start(specs)
 	// A TUN that gave way to TPROXY ran until now.
 	a.tunRoutes.Store(s.routes)
-	err = errors.Join(err, a.serveEndpoints(conf), a.configureGeo(conf))
+	err = errors.Join(err, a.admin.Serve(sites), a.configureGeo(conf))
 	// They go by the ways of conf, as prober holds them.
 	a.downloads.Configure(planOf(conf, a.dir))
 	return err

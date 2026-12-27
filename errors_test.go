@@ -40,9 +40,10 @@ func TestStartErrors(t *testing.T) {
 	}{
 		{text: "proxies:\n- {name: alpha, listen: '127.0.0.1:0'}\n"},
 		{text: "proxies:\n- {name: alpha, listen: '" + address + "'}\n"},
-		{text: "metrics: {listen: '" + address + "'}\n", metrics: true},
-		{text: "api: {listen: '" + address + "', endpoints: [status]}\n", api: true},
-		{text: "metrics: {listen: '" + address + "'}\napi: {listen: '" + also.Addr().String() + "', endpoints: [status]}\n", api: true, metrics: true},
+		{text: "admin: {metrics: {listen: '" + address + "'}}\n", metrics: true},
+		{text: "admin: {api: {listen: '" + address + "', endpoints: [status]}}\n", api: true},
+		{text: "admin: {metrics: {listen: '" + address + "'}, api: {listen: '" + also.Addr().String() + "', endpoints: [status]}}\n", api: true, metrics: true},
+		{text: "admin: {metrics: {listen: '" + address + "'}, api: {listen: '" + address + "', endpoints: [status]}}\n", api: true, metrics: true},
 	} {
 		runtime, err := start(test.text)
 		if err != nil {

@@ -82,8 +82,8 @@ func ttPerfBored(t *testing.T, dir string, variant ttPerfVariant, proxy string, 
 
 	captured := []config.NetworkSet{{Name: "perf", Networks: ttPerfCaptured(ipv6)}}
 	conf := &config.Config{
-		Ways:    []config.Way{{Name: "perf", Hops: []config.Hop{{"socks5://" + proxy}}}},
-		Metrics: config.Endpoint{Listen: config.Address(metricsAt)},
+		Ways:  []config.Way{{Name: "perf", Hops: []config.Hop{{"socks5://" + proxy}}}},
+		Admin: config.Admin{Metrics: config.Endpoint{Listen: config.Address(metricsAt)}},
 	}
 	conf.TUN = config.TUN{
 		Enabled: variant.on.tun, ForwardWay: "perf", Stack: variant.stack,
