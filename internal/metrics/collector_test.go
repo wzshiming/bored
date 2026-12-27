@@ -223,6 +223,31 @@ func TestCollectorHandler(t *testing.T) {
 	}
 }
 
+// TestCollectorHandlerWithATargetThatIsNotText has a client ask for a name of any bytes, which the scrape tells as text.
+func TestCollectorHandlerWithATargetThatIsNotText(t *testing.T) {
+	registry := NewRegistry()
+	registry.Sync([]Entry{{Name: "a"}})
+	rule := registry.Rule("a")
+	dialer := wrapDialer(rule, bridge.DialFunc(func(context.Context, string, string) (net.Conn, error) { return nil, net.ErrClosed }))
+	if _, err := dialer.DialContext(t.Context(), "tcp", "\xff:80"); err == nil {
+		t.Fatal("dial succeeded")
+	}
+	conn := rule.WrapPacketConn(t.Context(), &ttPacketConn{reads: make(chan ttPacket)})
+	if _, err := conn.WriteTo([]byte("x"), &net.UnixAddr{Name: "\xfe:53", Net: "udp"}); err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	NewHandler(registry).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/metrics", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", response.Code, response.Body.String())
+	}
+	for _, target := range []string{"\ufffd:80", "\ufffd:53"} {
+		if !strings.Contains(response.Body.String(), `target="`+target+`"`) {
+			t.Errorf("the metrics tell of no target %q", target)
+		}
+	}
+}
+
 func TestCollectorGather(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	if err := reg.Register(NewCollector(collectorRegistry(t))); err != nil {

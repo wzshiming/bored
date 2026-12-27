@@ -35,7 +35,9 @@ type urlStatistics struct {
 
 type targetStatistics struct {
 	Network, Address, Via string
-	Stats                 Stats
+	// Host is empty without a jumpway_target_info.
+	Host  string
+	Stats Stats
 }
 
 type routeStatistics struct {
@@ -69,6 +71,10 @@ func gather(test testing.TB, registry *Registry) statistics {
 				if parent, err := strconv.Atoi(labels["parent"]); err == nil {
 					hop.ParentIndex = parent
 				}
+				continue
+			}
+			if family.GetName() == "jumpway_target_info" {
+				rule.target(labels).Host = labels["host"]
 				continue
 			}
 			stats := rule.stats(level, labels)
@@ -144,6 +150,18 @@ func (r *ruleStatistics) hop(way, index string) *hopStatistics {
 	return &(*hops)[at]
 }
 
+// target is the target that labels tell, added unless known.
+func (r *ruleStatistics) target(labels map[string]string) *targetStatistics {
+	at := slices.IndexFunc(r.Targets, func(target targetStatistics) bool {
+		return target.Network == labels["network"] && target.Address == labels["target"] && target.Via == labels["via"]
+	})
+	if at < 0 {
+		at = len(r.Targets)
+		r.Targets = append(r.Targets, targetStatistics{Network: labels["network"], Address: labels["target"], Via: labels["via"]})
+	}
+	return &r.Targets[at]
+}
+
 // stats are those of the rule, or of the hop, target or route that labels tell, as level has it, added unless known.
 func (r *ruleStatistics) stats(level string, labels map[string]string) *Stats {
 	switch level {
@@ -156,14 +174,7 @@ func (r *ruleStatistics) stats(level string, labels map[string]string) *Stats {
 		}
 		return &hop.URLs[at].Stats
 	case "target":
-		at := slices.IndexFunc(r.Targets, func(target targetStatistics) bool {
-			return target.Network == labels["network"] && target.Address == labels["target"] && target.Via == labels["via"]
-		})
-		if at < 0 {
-			at = len(r.Targets)
-			r.Targets = append(r.Targets, targetStatistics{Network: labels["network"], Address: labels["target"], Via: labels["via"]})
-		}
-		return &r.Targets[at].Stats
+		return &r.target(labels).Stats
 	case "route":
 		at := slices.IndexFunc(r.Routes, func(route routeStatistics) bool { return route.Path == labels["route"] })
 		if at < 0 {

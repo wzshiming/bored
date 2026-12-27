@@ -36,6 +36,8 @@ var (
 	routeDescs = newCounterDescs("route", []string{"rule", "route"})
 	hopInfo    = prometheus.NewDesc("jumpway_hop_info", "Proxy URL and parent hop for each configured hop.",
 		[]string{"rule", "way", "hop", "url", "parent"}, nil)
+	targetInfo = prometheus.NewDesc("jumpway_target_info", "Host name a DNS reply through the capture last answered with the address of the target, for each target with one.",
+		[]string{"rule", "network", "target", "via", "host"}, nil)
 	targetsEvicted = prometheus.NewDesc("jumpway_rule_targets_evicted_total", "Total number of targets evicted from the rule.",
 		[]string{"rule"}, nil)
 	resetTimestamp = prometheus.NewDesc("jumpway_stats_reset_timestamp_seconds", "Unix timestamp of the last statistics reset or registry creation.", nil, nil)
@@ -85,6 +87,7 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 		}
 	}
 	ch <- hopInfo
+	ch <- targetInfo
 	ch <- targetsEvicted
 	ch <- resetTimestamp
 }
@@ -101,8 +104,11 @@ func (c *collector) Collect(ch chan<- prometheus.Metric) {
 		for _, role := range []Role{Listen, Forward} {
 			collectWay(ch, name, role, rule.ways[role])
 		}
-		for key, count := range rule.targets {
-			targetDescs.collect(ch, count, name, key.network, key.address, key.via)
+		for key, target := range rule.targets {
+			targetDescs.collect(ch, target.counter, name, key.network, key.address, key.via)
+			if host := target.name(&c.registry.hosts, key.address); host != "" {
+				ch <- prometheus.MustNewConstMetric(targetInfo, prometheus.GaugeValue, 1, name, key.network, key.address, key.via, host)
+			}
 		}
 		for path, count := range rule.routes {
 			routeDescs.collect(ch, count, name, path)

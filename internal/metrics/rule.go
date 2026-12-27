@@ -5,6 +5,8 @@ import (
 	"net/netip"
 	"slices"
 	"strconv"
+	"strings"
+	"sync/atomic"
 
 	"github.com/wzshiming/bored/internal/lib/dial"
 	"github.com/wzshiming/bored/internal/lib/process/sockowner"
@@ -46,7 +48,7 @@ type Rule struct {
 	// forks is Entry.Forks.
 	forks          bool
 	counters       map[hopKey]*counter
-	targets        map[targetKey]*counter
+	targets        map[targetKey]*target
 	targetsEvicted int64
 	// routes count the connections by the routes they take, keyed by the path to each, see SetRoute; routesOf is
 	// the Entry.Routes they are of: other routes start them afresh.
@@ -78,6 +80,26 @@ type targetKey struct {
 	network string
 	address string
 	via     string
+}
+
+// target is what a rule keeps of a target.
+type target struct {
+	*counter
+	// host is the last name of its address that was known, which outlasts the hosts forgetting it; nil without one.
+	host atomic.Pointer[string]
+}
+
+// name is the name the IP of address, that of the target, was last answered for, or empty. It keeps the name.
+func (t *target) name(hosts *hosts, address string) string {
+	last := t.host.Load()
+	if name := hosts.host(address); name != "" && (last == nil || *last != name) {
+		last = &name
+		t.host.Store(last)
+	}
+	if last == nil {
+		return ""
+	}
+	return *last
 }
 
 func (r *Rule) syncWay(role Role, nodes []Node, counters map[hopKey]*counter) []hop {
@@ -169,15 +191,18 @@ func (r *Rule) hopCounter(key hopKey) *counter {
 
 // target is the counter of key, added unless known, evicting a target first when the rule holds MaxTargets.
 func (r *Rule) target(key targetKey) *counter {
-	if count := r.targets[key]; count != nil {
-		return count
+	// A client may ask for any bytes, and one label that is not text fails the whole scrape.
+	key.address = strings.ToValidUTF8(key.address, "\ufffd")
+	known := r.targets[key]
+	if known == nil {
+		if len(r.targets) == MaxTargets {
+			r.evictTarget()
+		}
+		known = &target{counter: newCounter(r.registry.lastTick)}
+		r.targets[key] = known
 	}
-	if len(r.targets) == MaxTargets {
-		r.evictTarget()
-	}
-	count := newCounter(r.registry.lastTick)
-	r.targets[key] = count
-	return count
+	known.name(&r.registry.hosts, key.address)
+	return known.counter
 }
 
 // routesOn are the counters of the routes along path, see SetRoute: that of each step, added unless known.

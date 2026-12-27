@@ -145,8 +145,9 @@ func (s *Set) Stop() {
 func (s *Set) Wait() { s.wg.Wait() }
 
 // Settle has the entries that keep running take what specs change in place, and stops every entry that is not among
-// specs, changed or is not running, and waits for it to exit: Start starts those of specs again. retried, unless empty,
-// is the capture they are settled again for, the one entry to start again though nothing of it changed.
+// specs, changed or is neither running nor opening, see isOpening, and waits for it to exit: Start starts those of specs
+// again. retried, unless empty, is the capture they are settled again for, the one entry to start again though nothing of
+// it changed.
 //
 // A capture that gives way to another goes on until that one is up or failed, see Start, for no traffic to pass by both.
 func (s *Set) Settle(specs []Spec, retried string) {
@@ -162,14 +163,15 @@ func (s *Set) Settle(specs []Spec, retried string) {
 
 // update has the entry of spec take what it changes when it keeps running. When it cannot, it is marked to restart,
 // which opens it again: a failed update thus leaves the entry as starting it by spec would. One that is not up is
-// marked as well, but for one that failed or is opening while the entries are settled again for retried, another: it may
-// come up, with what it took before, by the time stopStale looks. A proxy or a forward takes it then all the same.
+// marked as well, but for a proxy or a forward that is opening, and for one that failed or is opening while the entries are
+// settled again for retried, another: it may come up, with what it took before, by the time stopStale looks. A proxy or a
+// forward takes it then all the same.
 func (s *Set) update(spec Spec, retried string) {
 	r, ok := s.running[spec.Name]
 	if !ok || spec.Fingerprint != r.fingerprint {
 		return
 	}
-	if !s.isRunning(r) {
+	if !s.isOpening(r) && !s.isRunning(r) {
 		if retried == "" || spec.Name == retried {
 			r.stale = true
 			return
@@ -198,14 +200,24 @@ func (s *Set) isRunning(r *running) bool {
 	return r.state.Running
 }
 
-// stopStale stops every entry that vanished, changed or is not running, and waits for it to exit. With retried, only
-// the entry of that name is started again for not running. A capture that vanished as another of specs is to start is left
-// to Start.
+// isOpening tells whether r, a proxy or a forward, has neither listened nor failed yet, as while the server that is to
+// listen for it takes its time.
+func (s *Set) isOpening(r *running) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !r.state.Kind.Captures() && !r.state.Running && r.state.Err == nil
+}
+
+// stopStale stops every entry that vanished, changed or is neither running nor opening, and waits for it to exit. With
+// retried, only the entry of that name is started again for not running. A capture that vanished as another of specs is to
+// start is left to Start.
 func (s *Set) stopStale(specs []Spec, fingerprints map[string]string, retried string) {
 	var stopped, vanished []*running
 	for name, r := range s.running {
+		// Opening first: it may come up in between.
+		opening := s.isOpening(r)
 		up := s.isRunning(r)
-		if fingerprint, ok := fingerprints[name]; ok && fingerprint == r.fingerprint && !r.stale && (up || retried != "" && name != retried) {
+		if fingerprint, ok := fingerprints[name]; ok && fingerprint == r.fingerprint && !r.stale && (up || opening || retried != "" && name != retried) {
 			continue
 		}
 		delete(s.running, name)
