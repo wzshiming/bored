@@ -1,9 +1,6 @@
 package bored
 
 import (
-	"io"
-	"net/netip"
-
 	"github.com/wzshiming/bored/config"
 	"github.com/wzshiming/bored/internal/dns/hosts"
 	"github.com/wzshiming/bored/internal/lib/capture"
@@ -12,10 +9,6 @@ import (
 	"github.com/wzshiming/bored/internal/sections"
 	"github.com/wzshiming/bored/internal/tproxy"
 	"github.com/wzshiming/bored/internal/tun"
-	"github.com/wzshiming/netflow/rule"
-
-	systproxy "github.com/wzshiming/tproxy"
-	systun "github.com/wzshiming/tun"
 )
 
 // How the runtime reads what a configuration names, for a program that shows what it will do without running it.
@@ -30,49 +23,39 @@ const (
 	IPOffSet        = capture.IPOffSet
 )
 
-// PlanTUN is what the TUN of conf, which Validate took, takes, whether it is enabled or not: the device with its routes,
-// and the rules with the sets they name. dir is Options.Dir. It reads the no_proxy list, and opens nothing.
-func PlanTUN(conf *config.Config, dir string) (systun.Config, []rule.Rule, rule.Sets) {
-	plan := tun.PlanOf(conf.TUN, sections.CaptureFacts(conf, noproxy.GetList(conf.NoProxy, dir)))
-	return plan.Device, plan.Rules, plan.Sets
-}
+// What the captures of a configuration take, without opening anything.
+type (
+	// CaptureFacts are what the captures go by beside their own sections.
+	CaptureFacts = capture.Facts
+	// TUNPlan is the device of a TUN with its routes, and the rules that decide the flows the routes take.
+	TUNPlan = tun.Plan
+	// TPROXYPlan is the capture TPROXY opens.
+	TPROXYPlan = tproxy.Plan
+	// HostsEntry is a name of a hosts file and its addresses.
+	HostsEntry = hosts.Entry
+)
 
-// PlanTPROXY is the capture the TPROXY of conf opens, as PlanTUN tells of the TUN.
-func PlanTPROXY(conf *config.Config, dir string) systproxy.Config {
-	return tproxy.PlanOf(conf.TPROXY, sections.CaptureFacts(conf, noproxy.GetList(conf.NoProxy, dir))).Config
-}
+var (
+	// TUNPlanOf and TPROXYPlanOf are the plans of the sections tun and tproxy, which Validate took, whether they are
+	// enabled or not, in a configuration of the facts, see CaptureFactsOf.
+	TUNPlanOf    = tun.PlanOf
+	TPROXYPlanOf = tproxy.PlanOf
+	// ReachableRules is rules less each that one before it leaves unreached, which would keep them from being installed.
+	ReachableRules = capture.Reachable
+	// PublicPrefixes are the public networks of a family, IPv6 when is6: all of it but the blocks reserved by the IANA.
+	PublicPrefixes = capture.PublicPrefixes
+	// TUNAddressHosts are the addresses of a TUN of addresses, those of tun.addresses, as host prefixes, what the set
+	// tun_addresses holds; the default ones when addresses is empty.
+	TUNAddressHosts = capture.TUNAddressHosts
+	// NoProxyCacheDir is where the URLs of no_proxy.from_file are downloaded, under Options.Dir.
+	NoProxyCacheDir = noproxy.CacheDir
+	// CacheFile is the file in a cache directory that holds what a URL served.
+	CacheFile = value.CacheFile
+	// ParseHosts reads a hosts file as the runtime does, one entry for each name, in the order they first come in.
+	ParseHosts = hosts.ParseEntries
+)
 
-// ReachableRules is rules less each that one before it leaves unreached, which would keep them from being installed.
-func ReachableRules(rules []rule.Rule, sets rule.Sets) []rule.Rule { return capture.Reachable(rules, sets) }
-
-// PublicPrefixes are the public networks of a family, IPv6 when is6: all of it but the blocks reserved by the IANA.
-func PublicPrefixes(is6 bool) []netip.Prefix { return capture.PublicPrefixes(is6) }
-
-// TUNAddressHosts are the addresses of a TUN of addresses, those of tun.addresses, as host prefixes, what the set
-// tun_addresses holds; the default ones when addresses is empty.
-func TUNAddressHosts(addresses []string) []netip.Prefix { return capture.TUNAddressHosts(addresses) }
-
-// NoProxyCacheDir is where the URLs of no_proxy.from_file are downloaded, under dir, Options.Dir.
-func NoProxyCacheDir(dir string) string { return noproxy.CacheDir(dir) }
-
-// NoProxyCacheFile is the file under dir that holds what url, of no_proxy.from_file, served.
-func NoProxyCacheFile(dir, url string) string { return value.CacheFile(noproxy.CacheDir(dir), url) }
-
-// HostsEntry is a name of a hosts file and its addresses.
-type HostsEntry struct {
-	Name      string
-	Addresses []netip.Addr
-}
-
-// ParseHosts reads a hosts file as the runtime does, one entry for each name, in the order they first come in.
-func ParseHosts(r io.Reader) ([]HostsEntry, error) {
-	read, err := hosts.ParseEntries(r)
-	if err != nil {
-		return nil, err
-	}
-	var entries []HostsEntry
-	for _, entry := range read {
-		entries = append(entries, HostsEntry{Name: entry.Domain, Addresses: entry.Addresses})
-	}
-	return entries, nil
+// CaptureFactsOf are the facts of conf. dir is Options.Dir. It reads the no_proxy list.
+func CaptureFactsOf(conf *config.Config, dir string) CaptureFacts {
+	return sections.CaptureFacts(conf, noproxy.GetList(conf.NoProxy, dir))
 }

@@ -9,8 +9,8 @@ import (
 	"io/fs"
 	"path/filepath"
 
-	"github.com/wzshiming/bored/internal/lib/log"
 	"github.com/wzshiming/bored/atomicfile"
+	"github.com/wzshiming/bored/internal/lib/log"
 	"golang.org/x/crypto/ssh"
 )
 
