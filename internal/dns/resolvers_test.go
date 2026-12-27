@@ -28,7 +28,7 @@ func (r *recorder) by(name string) bridge.Dialer {
 // A resolver is asked through the way that resolves by it, by another way or from this machine; the queries that do not go
 // through the way are shared by what leaves by it.
 func TestForWay(t *testing.T) {
-	server := testutil.DNSZone(t, map[string][]netip.Addr{"app.jumpway.test": {netip.MustParseAddr("127.0.0.1")}})
+	server := testutil.DNSZone(t, map[string][]netip.Addr{"app.bored.test": {netip.MustParseAddr("127.0.0.1")}})
 	for name, test := range map[string]struct {
 		resolver config.Resolver
 		by       string
@@ -53,7 +53,7 @@ func TestForWay(t *testing.T) {
 			if err != nil || shared != test.shared {
 				t.Fatalf("ForWay = shared %v, %v; want %v", shared, err, test.shared)
 			}
-			addrs, err := by.LookupNetIP(t.Context(), "app.jumpway.test")
+			addrs, err := by.LookupNetIP(t.Context(), "app.bored.test")
 			if err != nil || !slices.Equal(addrs, []netip.Addr{netip.MustParseAddr("127.0.0.1")}) {
 				t.Fatalf("addresses = %v, %v", addrs, err)
 			}
@@ -70,15 +70,15 @@ func TestForWayAnswersByTheHosts(t *testing.T) {
 	c := func(domain string) config.DNS {
 		return config.DNS{Resolvers: []config.Resolver{{Name: "lan", Servers: []string{"tcp://192.0.2.1"}, Direct: true, Hosts: map[string][]string{domain: {"127.0.0.1"}}}}}
 	}
-	live.Set(c("app.jumpway.test"), noFiles)
+	live.Set(c("app.bored.test"), noFiles)
 	refused := errors.New("not asked")
-	by, _, err := NewResolvers(c("app.jumpway.test"), Options{Hosts: live, Direct: Transport{
+	by, _, err := NewResolvers(c("app.bored.test"), Options{Hosts: live, Direct: Transport{
 		Dialer: bridge.DialFunc(func(context.Context, string, string) (net.Conn, error) { return nil, refused }),
 	}}).ForWay(t.Context(), "lan", "resolved", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, domain := range []string{"app.jumpway.test", "other.jumpway.test"} {
+	for _, domain := range []string{"app.bored.test", "other.bored.test"} {
 		live.Set(c(domain), noFiles)
 		if addrs, err := by.LookupNetIP(t.Context(), domain); err != nil || !slices.Equal(addrs, []netip.Addr{netip.MustParseAddr("127.0.0.1")}) {
 			t.Fatalf("addresses of %s = %v, %v", domain, addrs, err)

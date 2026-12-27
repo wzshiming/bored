@@ -20,7 +20,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// ttPerfProgram is a transparent proxy the performance is measured of, JumpWay among them: a binary that runs in a
+// ttPerfProgram is a transparent proxy the performance is measured of, bored among them: a binary that runs in a
 // process of its own, with administrator privileges, and sends every flow it captures through the same SOCKS5 proxy on
 // loopback. Each runs with its own defaults but for what it captures, which is the targets of the test alone, see
 // ttPerfCaptured: the rest of the machine's traffic, such as that of a CI runner with its server, goes on as before.
@@ -37,17 +37,17 @@ type ttPerfCommand struct {
 	ready func() error
 }
 
-// ttPerfPrograms returns the headless runtime of JumpWay, bored, see ttBored, and the programs it is compared with that are given,
-// sing-box and mihomo, built with gVisor, at JUMPWAY_E2E_PERF_SINGBOX and JUMPWAY_E2E_PERF_MIHOMO.
-func ttPerfPrograms() (jumpway *ttPerfProgram, others []*ttPerfProgram) {
-	jumpway = &ttPerfProgram{name: "jumpway", path: ttBored, command: ttPerfJumpWay}
-	if path := os.Getenv("JUMPWAY_E2E_PERF_SINGBOX"); path != "" {
+// ttPerfPrograms returns bored, see ttBored, and the programs it is compared with that are given,
+// sing-box and mihomo, built with gVisor, at BORED_E2E_PERF_SINGBOX and BORED_E2E_PERF_MIHOMO.
+func ttPerfPrograms() (bored *ttPerfProgram, others []*ttPerfProgram) {
+	bored = &ttPerfProgram{name: "bored", path: ttBored, command: ttPerfBored}
+	if path := os.Getenv("BORED_E2E_PERF_SINGBOX"); path != "" {
 		others = append(others, &ttPerfProgram{name: "sing-box", path: path, command: ttPerfSingBox})
 	}
-	if path := os.Getenv("JUMPWAY_E2E_PERF_MIHOMO"); path != "" {
+	if path := os.Getenv("BORED_E2E_PERF_MIHOMO"); path != "" {
 		others = append(others, &ttPerfProgram{name: "mihomo", path: path, command: ttPerfMihomo})
 	}
-	return jumpway, others
+	return bored, others
 }
 
 // ttPerfCaptured are the targets of the test, the only destinations a program captures: the IPv6 one with ipv6 alone.
@@ -59,9 +59,9 @@ func ttPerfCaptured(ipv6 bool) []string {
 	return captured
 }
 
-// ttPerfJumpWayRules are defaults, the default rules of a capture, with those that capture everything narrowed to the
+// ttPerfBoredRules are defaults, the default rules of a capture, with those that capture everything narrowed to the
 // set perf of the captured targets, and without those that capture the DNS queries to every server.
-func ttPerfJumpWayRules(defaults []string) []string {
+func ttPerfBoredRules(defaults []string) []string {
 	var rules []string
 	for _, rule := range defaults {
 		switch rule {
@@ -75,9 +75,9 @@ func ttPerfJumpWayRules(defaults []string) []string {
 	return rules
 }
 
-// ttPerfJumpWay runs the headless runtime of JumpWay alone, with the captures of variant by one way. It is ready
+// ttPerfBored runs bored alone, with the captures of variant by one way. It is ready
 // once they run, as its metrics tell: the first of two would otherwise answer for both.
-func ttPerfJumpWay(t *testing.T, dir string, variant ttPerfVariant, proxy string, ipv6 bool) ttPerfCommand {
+func ttPerfBored(t *testing.T, dir string, variant ttPerfVariant, proxy string, ipv6 bool) ttPerfCommand {
 	metricsAt := ttFreeAddresses(t, 1)[0]
 
 	captured := []config.NetworkSet{{Name: "perf", Networks: ttPerfCaptured(ipv6)}}
@@ -87,11 +87,11 @@ func ttPerfJumpWay(t *testing.T, dir string, variant ttPerfVariant, proxy string
 	}
 	conf.TUN = config.TUN{
 		Enabled: variant.on.tun, ForwardWay: "perf", Stack: variant.stack,
-		Rules: ttPerfJumpWayRules(config.Default().TUN.Rules), Sets: captured,
+		Rules: ttPerfBoredRules(config.Default().TUN.Rules), Sets: captured,
 	}
 	conf.TPROXY = config.TPROXY{
 		Enabled: variant.on.tproxy, ForwardWay: "perf", Backend: variant.backend,
-		Rules: ttPerfJumpWayRules(config.Default().TPROXY.Rules), Sets: captured,
+		Rules: ttPerfBoredRules(config.Default().TPROXY.Rules), Sets: captured,
 	}
 	data, err := yaml.Marshal(conf)
 	if err != nil {
@@ -117,8 +117,8 @@ func ttPerfJumpWay(t *testing.T, dir string, variant ttPerfVariant, proxy string
 				on   bool
 			}{{sections.EntryTUN, variant.on.tun}, {sections.EntryTPROXY, variant.on.tproxy}} {
 				// The label of its own name is what it runs on, empty until it is up.
-				info := regexp.MustCompile(`(?m)^jumpway_rule_info\{.*\brule="` + capture.name + `".*\b` + capture.name + `="[^"]+".*\} 1$`)
-				running := strings.Contains(text, "jumpway_rule_running{rule=\""+capture.name+"\"} 1\n") && info.MatchString(text)
+				info := regexp.MustCompile(`(?m)^bored_rule_info\{.*\brule="` + capture.name + `".*\b` + capture.name + `="[^"]+".*\} 1$`)
+				running := strings.Contains(text, "bored_rule_running{rule=\""+capture.name+"\"} 1\n") && info.MatchString(text)
 				if running != capture.on {
 					return fmt.Errorf("%s runs: %v, want %v", capture.name, running, capture.on)
 				}

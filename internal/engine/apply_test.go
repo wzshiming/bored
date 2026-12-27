@@ -378,7 +378,7 @@ func TestReloadBindFailuresRetryIndependently(test *testing.T) {
 }
 
 func TestReloadAlertsOnceOnBindFailure(test *testing.T) {
-	if os.Getenv("JUMPWAY_TEST_OCCUPIED_EPISODE") != "" {
+	if os.Getenv("BORED_TEST_OCCUPIED_EPISODE") != "" {
 		occupied := occupyPort(test)
 		app := newTestApp(test, &config.Config{Proxies: []config.Proxy{
 			{Name: "occupied", Listen: config.Address(occupied.Addr().String())},
@@ -396,7 +396,7 @@ func TestReloadAlertsOnceOnBindFailure(test *testing.T) {
 	defer cancel()
 	command := exec.CommandContext(ctx, os.Args[0], "-test.run=^"+test.Name()+"$", "-test.count=1", "-test.timeout=20s")
 	command.WaitDelay = time.Second
-	command.Env = append(os.Environ(), "JUMPWAY_TEST_OCCUPIED_EPISODE=1")
+	command.Env = append(os.Environ(), "BORED_TEST_OCCUPIED_EPISODE=1")
 	var stdout, stderr bytes.Buffer
 	command.Stdout, command.Stderr = &stdout, &stderr
 	if err := command.Run(); err != nil {

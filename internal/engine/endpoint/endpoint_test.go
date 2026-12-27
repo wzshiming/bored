@@ -126,7 +126,7 @@ func TestLoopbackRefusesOtherHosts(t *testing.T) {
 		{loopback, "[::1]:9090", http.StatusOK},
 		{loopback, "localhost:9090", http.StatusOK},
 		{loopback, "rebind.example:9090", http.StatusForbidden},
-		{any, "jumpway.lan:9090", http.StatusOK},
+		{any, "bored.lan:9090", http.StatusOK},
 	} {
 		request := httptest.NewRequest(http.MethodGet, "/metrics", nil)
 		request.Host = test.host

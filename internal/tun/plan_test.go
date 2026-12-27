@@ -30,8 +30,8 @@ func TestDefaultAddressesAreTheDevices(test *testing.T) {
 
 func TestTUNConfigRoutesWhatTheRulesCapture(test *testing.T) {
 	sysDefaults := systun.DefaultConfig()
-	if got := PlanOf(config.TUN{}, capture.Facts{}).Device; got.Name != deviceName() || !reflect.DeepEqual(got.Addresses, sysDefaults.Addresses) || got.MTU != int(config.Default().TUN.MTU) || got.Linux.StrictRoutes {
-		test.Fatalf("the plan without settings = %+v, want tun's defaults named %q with MTU %d", got, deviceName(), int(config.Default().TUN.MTU))
+	if got := PlanOf(config.TUN{}, capture.Facts{}).Device; got.Name != deviceName || !reflect.DeepEqual(got.Addresses, sysDefaults.Addresses) || got.MTU != int(config.Default().TUN.MTU) || got.Linux.StrictRoutes {
+		test.Fatalf("the plan without settings = %+v, want tun's defaults named %q with MTU %d", got, deviceName, int(config.Default().TUN.MTU))
 	}
 	addresses := []string{"198.18.0.1/30", "fd00::1/64"}
 	defaultRoutes := func(addresses []netip.Prefix, bypass ...string) netset.Prefixes {

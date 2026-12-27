@@ -265,7 +265,7 @@ func TestConnCopyBuffered(t *testing.T) {
 		closeOnCleanup(t, wrapped)
 		setDeadlines(t, inner, peer)
 
-		data := strings.Repeat("jumpway ", 20000)
+		data := strings.Repeat("runtime ", 20000)
 		received := make(chan string, 1)
 		go func() {
 			got, _ := io.ReadAll(peer)

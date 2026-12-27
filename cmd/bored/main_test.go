@@ -59,11 +59,11 @@ func TestRunFollowsTheFile(t *testing.T) {
 		}
 		t.Fatalf("the metrics never held %q:\n%s", wants, text)
 	}
-	const taken, refused = "jumpway_config_last_reload_successful 1", "jumpway_config_last_reload_successful 0"
-	waitFor(taken, `jumpway_rule_running{rule="alpha"} 1`)
+	const taken, refused = "bored_config_last_reload_successful 1", "bored_config_last_reload_successful 0"
+	waitFor(taken, `bored_rule_running{rule="alpha"} 1`)
 
 	const running = "proxies:\n- {name: beta, listen: '127.0.0.1:0'}\nforwards:\n- {name: gamma, listen: '127.0.0.1:0', forward: '127.0.0.1:9'}\n"
-	runs := []string{`jumpway_rule_running{rule="beta"} 1`, `jumpway_rule_running{rule="gamma"} 1`}
+	runs := []string{`bored_rule_running{rule="beta"} 1`, `bored_rule_running{rule="gamma"} 1`}
 	write(t, file, head+running)
 	reloads <- struct{}{}
 	waitFor(append(runs, taken)...)

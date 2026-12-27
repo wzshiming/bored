@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"runtime"
 	"slices"
 	"sync"
 	"syscall"
@@ -37,12 +36,7 @@ const ttTUNMTU = 9000
 const ttWait = 5 * time.Second
 
 // ttTUNName is the interface name every TUN is opened with.
-func ttTUNName() string {
-	if runtime.GOOS == "windows" {
-		return "JumpWay"
-	}
-	return "jumpway"
-}
+const ttTUNName = "bored"
 
 // ttSelectTUNOptions starts an app of conf, turns its TUN on and returns the options the TUN was served with. packets,
 // if any, open its sockets off the TUN.

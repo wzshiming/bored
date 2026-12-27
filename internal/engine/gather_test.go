@@ -55,7 +55,7 @@ func gather(test testing.TB, registry *metrics.Registry) statistics {
 	}
 	var all statistics
 	for _, family := range families {
-		level, name, _ := strings.Cut(strings.TrimPrefix(family.GetName(), "jumpway_"), "_")
+		level, name, _ := strings.Cut(strings.TrimPrefix(family.GetName(), "bored_"), "_")
 		for _, metric := range family.GetMetric() {
 			labels := map[string]string{}
 			for _, label := range metric.GetLabel() {
@@ -65,7 +65,7 @@ func gather(test testing.TB, registry *metrics.Registry) statistics {
 				continue
 			}
 			rule := all.rule(labels["rule"])
-			if family.GetName() == "jumpway_hop_info" {
+			if family.GetName() == "bored_hop_info" {
 				hop := rule.hop(labels["way"], labels["hop"])
 				if parent, err := strconv.Atoi(labels["parent"]); err == nil {
 					hop.ParentIndex = parent

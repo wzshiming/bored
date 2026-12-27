@@ -31,11 +31,11 @@ const (
 	ttE2ETarget6 = "[2606:4700:4700::1111]:443"
 )
 
-// ttE2EGate skips unless JUMPWAY_TUN_E2E=1, the test runs privileged and -test.run names TestE2E, so no run ever prompts to elevate.
+// ttE2EGate skips unless BORED_TUN_E2E=1, the test runs privileged and -test.run names TestE2E, so no run ever prompts to elevate.
 func ttE2EGate(t *testing.T) {
 	t.Helper()
-	if os.Getenv("JUMPWAY_TUN_E2E") != "1" {
-		t.Skip("changes the host's interfaces and routes; set JUMPWAY_TUN_E2E=1 to run")
+	if os.Getenv("BORED_TUN_E2E") != "1" {
+		t.Skip("changes the host's interfaces and routes; set BORED_TUN_E2E=1 to run")
 	}
 	if !ttE2EPrivileged() {
 		t.Skip(ttE2ENotPrivileged)

@@ -18,11 +18,11 @@ import (
 	"github.com/wzshiming/tproxy/bypass"
 )
 
-// ttE2ETPROXYGate skips unless JUMPWAY_TPROXY_E2E=1, the test runs privileged and -test.run names TestE2E, so no run ever prompts to elevate.
+// ttE2ETPROXYGate skips unless BORED_TPROXY_E2E=1, the test runs privileged and -test.run names TestE2E, so no run ever prompts to elevate.
 func ttE2ETPROXYGate(t *testing.T) {
 	t.Helper()
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" {
-		t.Skip("changes the host's packet filter rules; set JUMPWAY_TPROXY_E2E=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" {
+		t.Skip("changes the host's packet filter rules; set BORED_TPROXY_E2E=1 to run")
 	}
 	if !ttE2EPrivileged() {
 		t.Skip("needs root or an elevated process, as the TPROXY capture bored runs does")

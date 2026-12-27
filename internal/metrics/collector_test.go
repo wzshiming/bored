@@ -27,68 +27,68 @@ func TestCollector(t *testing.T) {
 	if problems, err := testutil.CollectAndLint(collector); err != nil || len(problems) != 0 {
 		t.Fatalf("lint = %v, %v", problems, err)
 	}
-	const expected = `# HELP jumpway_hop_bytes_total Total number of bytes transferred in each direction.
-# TYPE jumpway_hop_bytes_total counter
-jumpway_hop_bytes_total{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 5
-jumpway_hop_bytes_total{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 3
-# HELP jumpway_hop_info Proxy URL and parent hop for each configured hop.
-# TYPE jumpway_hop_info gauge
-jumpway_hop_info{hop="0",parent="local",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 1
-# HELP jumpway_hop_last_transfer_timestamp_seconds Unix timestamp of the last byte transferred in each direction.
-# TYPE jumpway_hop_last_transfer_timestamp_seconds gauge
-jumpway_hop_last_transfer_timestamp_seconds{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 100.75
-jumpway_hop_last_transfer_timestamp_seconds{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 100.25
-# HELP jumpway_hop_peak_bandwidth_bytes_per_second Highest bytes per second observed in a completed sampling window since the last reset.
-# TYPE jumpway_hop_peak_bandwidth_bytes_per_second gauge
-jumpway_hop_peak_bandwidth_bytes_per_second{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 5
-jumpway_hop_peak_bandwidth_bytes_per_second{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 3
-# HELP jumpway_rule_active_connections Number of currently active connections.
-# TYPE jumpway_rule_active_connections gauge
-jumpway_rule_active_connections{rule="a"} 1
-jumpway_rule_active_connections{rule="b"} 0
-# HELP jumpway_rule_bytes_total Total number of bytes transferred in each direction.
-# TYPE jumpway_rule_bytes_total counter
-jumpway_rule_bytes_total{direction="down",rule="a"} 5
-jumpway_rule_bytes_total{direction="up",rule="a"} 3
-jumpway_rule_bytes_total{direction="down",rule="b"} 0
-jumpway_rule_bytes_total{direction="up",rule="b"} 0
-# HELP jumpway_rule_dial_duration_seconds Duration of successful dials in seconds.
-# TYPE jumpway_rule_dial_duration_seconds summary
-jumpway_rule_dial_duration_seconds_sum{rule="a"} 0.012345678
-jumpway_rule_dial_duration_seconds_count{rule="a"} 1
-jumpway_rule_dial_duration_seconds_sum{rule="b"} 0
-jumpway_rule_dial_duration_seconds_count{rule="b"} 0
-# HELP jumpway_rule_last_transfer_timestamp_seconds Unix timestamp of the last byte transferred in each direction.
-# TYPE jumpway_rule_last_transfer_timestamp_seconds gauge
-jumpway_rule_last_transfer_timestamp_seconds{direction="down",rule="a"} 100.75
-jumpway_rule_last_transfer_timestamp_seconds{direction="up",rule="a"} 100.25
-# HELP jumpway_rule_peak_bandwidth_bytes_per_second Highest bytes per second observed in a completed sampling window since the last reset.
-# TYPE jumpway_rule_peak_bandwidth_bytes_per_second gauge
-jumpway_rule_peak_bandwidth_bytes_per_second{direction="down",rule="a"} 5
-jumpway_rule_peak_bandwidth_bytes_per_second{direction="up",rule="a"} 3
-jumpway_rule_peak_bandwidth_bytes_per_second{direction="down",rule="b"} 0
-jumpway_rule_peak_bandwidth_bytes_per_second{direction="up",rule="b"} 0
-# HELP jumpway_target_dials_total Total number of dial attempts.
-# TYPE jumpway_target_dials_total counter
-jumpway_target_dials_total{network="tcp",rule="a",target="example.com:443",via=""} 1
-jumpway_target_dials_total{network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 2
-# HELP jumpway_target_last_transfer_timestamp_seconds Unix timestamp of the last byte transferred in each direction.
-# TYPE jumpway_target_last_transfer_timestamp_seconds gauge
-jumpway_target_last_transfer_timestamp_seconds{direction="down",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 100.75
-jumpway_target_last_transfer_timestamp_seconds{direction="up",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 100.25
-# HELP jumpway_target_peak_bandwidth_bytes_per_second Highest bytes per second observed in a completed sampling window since the last reset.
-# TYPE jumpway_target_peak_bandwidth_bytes_per_second gauge
-jumpway_target_peak_bandwidth_bytes_per_second{direction="down",network="tcp",rule="a",target="example.com:443",via=""} 0
-jumpway_target_peak_bandwidth_bytes_per_second{direction="up",network="tcp",rule="a",target="example.com:443",via=""} 0
-jumpway_target_peak_bandwidth_bytes_per_second{direction="down",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 5
-jumpway_target_peak_bandwidth_bytes_per_second{direction="up",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 3
+	const expected = `# HELP bored_hop_bytes_total Total number of bytes transferred in each direction.
+# TYPE bored_hop_bytes_total counter
+bored_hop_bytes_total{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 5
+bored_hop_bytes_total{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 3
+# HELP bored_hop_info Proxy URL and parent hop for each configured hop.
+# TYPE bored_hop_info gauge
+bored_hop_info{hop="0",parent="local",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 1
+# HELP bored_hop_last_transfer_timestamp_seconds Unix timestamp of the last byte transferred in each direction.
+# TYPE bored_hop_last_transfer_timestamp_seconds gauge
+bored_hop_last_transfer_timestamp_seconds{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 100.75
+bored_hop_last_transfer_timestamp_seconds{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 100.25
+# HELP bored_hop_peak_bandwidth_bytes_per_second Highest bytes per second observed in a completed sampling window since the last reset.
+# TYPE bored_hop_peak_bandwidth_bytes_per_second gauge
+bored_hop_peak_bandwidth_bytes_per_second{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 5
+bored_hop_peak_bandwidth_bytes_per_second{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 3
+# HELP bored_rule_active_connections Number of currently active connections.
+# TYPE bored_rule_active_connections gauge
+bored_rule_active_connections{rule="a"} 1
+bored_rule_active_connections{rule="b"} 0
+# HELP bored_rule_bytes_total Total number of bytes transferred in each direction.
+# TYPE bored_rule_bytes_total counter
+bored_rule_bytes_total{direction="down",rule="a"} 5
+bored_rule_bytes_total{direction="up",rule="a"} 3
+bored_rule_bytes_total{direction="down",rule="b"} 0
+bored_rule_bytes_total{direction="up",rule="b"} 0
+# HELP bored_rule_dial_duration_seconds Duration of successful dials in seconds.
+# TYPE bored_rule_dial_duration_seconds summary
+bored_rule_dial_duration_seconds_sum{rule="a"} 0.012345678
+bored_rule_dial_duration_seconds_count{rule="a"} 1
+bored_rule_dial_duration_seconds_sum{rule="b"} 0
+bored_rule_dial_duration_seconds_count{rule="b"} 0
+# HELP bored_rule_last_transfer_timestamp_seconds Unix timestamp of the last byte transferred in each direction.
+# TYPE bored_rule_last_transfer_timestamp_seconds gauge
+bored_rule_last_transfer_timestamp_seconds{direction="down",rule="a"} 100.75
+bored_rule_last_transfer_timestamp_seconds{direction="up",rule="a"} 100.25
+# HELP bored_rule_peak_bandwidth_bytes_per_second Highest bytes per second observed in a completed sampling window since the last reset.
+# TYPE bored_rule_peak_bandwidth_bytes_per_second gauge
+bored_rule_peak_bandwidth_bytes_per_second{direction="down",rule="a"} 5
+bored_rule_peak_bandwidth_bytes_per_second{direction="up",rule="a"} 3
+bored_rule_peak_bandwidth_bytes_per_second{direction="down",rule="b"} 0
+bored_rule_peak_bandwidth_bytes_per_second{direction="up",rule="b"} 0
+# HELP bored_target_dials_total Total number of dial attempts.
+# TYPE bored_target_dials_total counter
+bored_target_dials_total{network="tcp",rule="a",target="example.com:443",via=""} 1
+bored_target_dials_total{network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 2
+# HELP bored_target_last_transfer_timestamp_seconds Unix timestamp of the last byte transferred in each direction.
+# TYPE bored_target_last_transfer_timestamp_seconds gauge
+bored_target_last_transfer_timestamp_seconds{direction="down",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 100.75
+bored_target_last_transfer_timestamp_seconds{direction="up",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 100.25
+# HELP bored_target_peak_bandwidth_bytes_per_second Highest bytes per second observed in a completed sampling window since the last reset.
+# TYPE bored_target_peak_bandwidth_bytes_per_second gauge
+bored_target_peak_bandwidth_bytes_per_second{direction="down",network="tcp",rule="a",target="example.com:443",via=""} 0
+bored_target_peak_bandwidth_bytes_per_second{direction="up",network="tcp",rule="a",target="example.com:443",via=""} 0
+bored_target_peak_bandwidth_bytes_per_second{direction="down",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 5
+bored_target_peak_bandwidth_bytes_per_second{direction="up",network="tcp",rule="a",target="example.com:443",via="ssh://h:22"} 3
 `
 	if err := testutil.CollectAndCompare(collector, strings.NewReader(expected),
-		"jumpway_rule_peak_bandwidth_bytes_per_second", "jumpway_rule_last_transfer_timestamp_seconds",
-		"jumpway_hop_peak_bandwidth_bytes_per_second", "jumpway_hop_last_transfer_timestamp_seconds",
-		"jumpway_target_peak_bandwidth_bytes_per_second", "jumpway_target_last_transfer_timestamp_seconds",
-		"jumpway_rule_bytes_total", "jumpway_hop_bytes_total", "jumpway_hop_info",
-		"jumpway_target_dials_total", "jumpway_rule_active_connections", "jumpway_rule_dial_duration_seconds"); err != nil {
+		"bored_rule_peak_bandwidth_bytes_per_second", "bored_rule_last_transfer_timestamp_seconds",
+		"bored_hop_peak_bandwidth_bytes_per_second", "bored_hop_last_transfer_timestamp_seconds",
+		"bored_target_peak_bandwidth_bytes_per_second", "bored_target_last_transfer_timestamp_seconds",
+		"bored_rule_bytes_total", "bored_hop_bytes_total", "bored_hop_info",
+		"bored_target_dials_total", "bored_rule_active_connections", "bored_rule_dial_duration_seconds"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -125,8 +125,8 @@ func TestCollectorTransferStats(t *testing.T) {
 	}
 	wanted := make(map[string]bool)
 	for _, level := range []string{"rule", "hop", "target"} {
-		wanted["jumpway_"+level+"_peak_bandwidth_bytes_per_second"] = false
-		wanted["jumpway_"+level+"_last_transfer_timestamp_seconds"] = false
+		wanted["bored_"+level+"_peak_bandwidth_bytes_per_second"] = false
+		wanted["bored_"+level+"_last_transfer_timestamp_seconds"] = false
 	}
 	for _, family := range families {
 		name := family.GetName()
@@ -185,7 +185,7 @@ func TestCollectorHandler(t *testing.T) {
 		t.Fatalf("Content-Type = %q", contentType)
 	}
 	body := response.Body.String()
-	for _, text := range []string{"jumpway_rule_bytes_total{", "go_goroutines", "ssh://u:xxxxx@h:22"} {
+	for _, text := range []string{"bored_rule_bytes_total{", "go_goroutines", "ssh://u:xxxxx@h:22"} {
 		if !strings.Contains(body, text) {
 			t.Errorf("response does not contain %q", text)
 		}
@@ -209,7 +209,7 @@ func TestCollectorHandler(t *testing.T) {
 	})
 	empty := httptest.NewRecorder()
 	NewHandler(NewRegistry()).ServeHTTP(empty, httptest.NewRequest(http.MethodGet, "/metrics", nil))
-	if empty.Code != http.StatusOK || strings.Contains(empty.Body.String(), "jumpway_rule_bytes_total{") {
+	if empty.Code != http.StatusOK || strings.Contains(empty.Body.String(), "bored_rule_bytes_total{") {
 		t.Fatalf("independent handler = %d: %s", empty.Code, empty.Body.String())
 	}
 	families, err := prometheus.DefaultGatherer.Gather()
@@ -217,7 +217,7 @@ func TestCollectorHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, family := range families {
-		if strings.HasPrefix(family.GetName(), "jumpway_") {
+		if strings.HasPrefix(family.GetName(), "bored_") {
 			t.Fatalf("collector registered globally: %s", family.GetName())
 		}
 	}
@@ -280,20 +280,20 @@ func TestCollectorGather(t *testing.T) {
 	}
 	checked := 0
 	for _, family := range families {
-		level, suffix, _ := strings.Cut(strings.TrimPrefix(family.GetName(), "jumpway_"), "_")
+		level, suffix, _ := strings.Cut(strings.TrimPrefix(family.GetName(), "bored_"), "_")
 		for _, metric := range family.Metric {
 			checked++
 			labels := make(map[string]string)
 			for _, label := range metric.Label {
 				labels[label.GetName()] = label.GetValue()
 			}
-			if family.GetName() == "jumpway_hop_info" {
+			if family.GetName() == "bored_hop_info" {
 				if family.GetType().String() != "GAUGE" || metric.GetGauge().GetValue() != 1 || labels["parent"] != "local" {
 					t.Fatalf("hop info = %v", metric)
 				}
 				continue
 			}
-			if family.GetName() == "jumpway_stats_reset_timestamp_seconds" {
+			if family.GetName() == "bored_stats_reset_timestamp_seconds" {
 				if family.GetType().String() != "GAUGE" || len(labels) != 0 || metric.GetGauge().GetValue() != 100 {
 					t.Fatalf("reset timestamp = %v", metric)
 				}
@@ -391,7 +391,7 @@ func TestCollectorRemovesSeries(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, family := range families {
-		if strings.HasPrefix(family.GetName(), "jumpway_hop_") {
+		if strings.HasPrefix(family.GetName(), "bored_hop_") {
 			t.Errorf("removed hop retained: %s", family.GetName())
 		}
 	}
@@ -415,14 +415,14 @@ func TestCollectorHopParents(t *testing.T) {
 	registry := NewRegistry()
 	way := hops([]string{"ssh://hop0:22"}, []string{"ssh://hop1:22"})
 	registry.Sync([]Entry{{Name: "a", Listen: way, Way: way}})
-	const expected = `# HELP jumpway_hop_info Proxy URL and parent hop for each configured hop.
-# TYPE jumpway_hop_info gauge
-jumpway_hop_info{hop="0",parent="1",rule="a",url="ssh://hop0:22",way="forward"} 1
-jumpway_hop_info{hop="0",parent="1",rule="a",url="ssh://hop0:22",way="listen"} 1
-jumpway_hop_info{hop="1",parent="local",rule="a",url="ssh://hop1:22",way="forward"} 1
-jumpway_hop_info{hop="1",parent="local",rule="a",url="ssh://hop1:22",way="listen"} 1
+	const expected = `# HELP bored_hop_info Proxy URL and parent hop for each configured hop.
+# TYPE bored_hop_info gauge
+bored_hop_info{hop="0",parent="1",rule="a",url="ssh://hop0:22",way="forward"} 1
+bored_hop_info{hop="0",parent="1",rule="a",url="ssh://hop0:22",way="listen"} 1
+bored_hop_info{hop="1",parent="local",rule="a",url="ssh://hop1:22",way="forward"} 1
+bored_hop_info{hop="1",parent="local",rule="a",url="ssh://hop1:22",way="listen"} 1
 `
-	if err := testutil.CollectAndCompare(NewCollector(registry), strings.NewReader(expected), "jumpway_hop_info"); err != nil {
+	if err := testutil.CollectAndCompare(NewCollector(registry), strings.NewReader(expected), "bored_hop_info"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -435,13 +435,13 @@ func TestCollectorHopParentsOfRoutes(t *testing.T) {
 		{URLs: []string{"ssh://other:22"}, Parent: -1},
 		{URLs: []string{"ssh://after:22"}, Parent: 0},
 	}}})
-	const expected = `# HELP jumpway_hop_info Proxy URL and parent hop for each configured hop.
-# TYPE jumpway_hop_info gauge
-jumpway_hop_info{hop="0",parent="local",rule="a",url="ssh://main:22",way="forward"} 1
-jumpway_hop_info{hop="1",parent="local",rule="a",url="ssh://other:22",way="forward"} 1
-jumpway_hop_info{hop="2",parent="0",rule="a",url="ssh://after:22",way="forward"} 1
+	const expected = `# HELP bored_hop_info Proxy URL and parent hop for each configured hop.
+# TYPE bored_hop_info gauge
+bored_hop_info{hop="0",parent="local",rule="a",url="ssh://main:22",way="forward"} 1
+bored_hop_info{hop="1",parent="local",rule="a",url="ssh://other:22",way="forward"} 1
+bored_hop_info{hop="2",parent="0",rule="a",url="ssh://after:22",way="forward"} 1
 `
-	if err := testutil.CollectAndCompare(NewCollector(registry), strings.NewReader(expected), "jumpway_hop_info"); err != nil {
+	if err := testutil.CollectAndCompare(NewCollector(registry), strings.NewReader(expected), "bored_hop_info"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -454,15 +454,15 @@ func TestCollectorDuplicateURLs(t *testing.T) {
 		})},
 		{Name: "b"},
 	})
-	const expected = `# HELP jumpway_hop_bytes_total Total number of bytes transferred in each direction.
-# TYPE jumpway_hop_bytes_total counter
-jumpway_hop_bytes_total{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 5
-jumpway_hop_bytes_total{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 3
-# HELP jumpway_hop_info Proxy URL and parent hop for each configured hop.
-# TYPE jumpway_hop_info gauge
-jumpway_hop_info{hop="0",parent="local",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 1
+	const expected = `# HELP bored_hop_bytes_total Total number of bytes transferred in each direction.
+# TYPE bored_hop_bytes_total counter
+bored_hop_bytes_total{direction="down",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 5
+bored_hop_bytes_total{direction="up",hop="0",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 3
+# HELP bored_hop_info Proxy URL and parent hop for each configured hop.
+# TYPE bored_hop_info gauge
+bored_hop_info{hop="0",parent="local",rule="a",url="ssh://u:xxxxx@h:22",way="forward"} 1
 `
-	if err := testutil.CollectAndCompare(NewCollector(registry), strings.NewReader(expected), "jumpway_hop_bytes_total", "jumpway_hop_info"); err != nil {
+	if err := testutil.CollectAndCompare(NewCollector(registry), strings.NewReader(expected), "bored_hop_bytes_total", "bored_hop_info"); err != nil {
 		t.Fatal(err)
 	}
 }

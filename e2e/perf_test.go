@@ -40,7 +40,7 @@ const (
 	ttPerfReadyTimeout = 20 * time.Second
 )
 
-// ttPerfVariant is one way to run a program: its TUN stack and, for JumpWay, the captures it runs with the
+// ttPerfVariant is one way to run a program: its TUN stack and, for bored, the captures it runs with the
 // TPROXY backend they use. The baseline runs none, and measures the sink over loopback, the ceiling of every other.
 type ttPerfVariant struct {
 	program        *ttPerfProgram
@@ -64,11 +64,11 @@ func (v ttPerfVariant) String() string {
 	return strings.Join(parts, "/")
 }
 
-// ttPerfVariants returns the baseline, each capture of JumpWay alone and both, with every TUN stack and TPROXY backend it can run on this
+// ttPerfVariants returns the baseline, each capture of bored alone and both, with every TUN stack and TPROXY backend it can run on this
 // system, and the programs it is compared with, with every stack of their TUN.
 func ttPerfVariants(t *testing.T) []ttPerfVariant {
 	t.Helper()
-	jumpway, others := ttPerfPrograms()
+	bored, others := ttPerfPrograms()
 	stacks := []string{config.StackSystem, config.StackMixed, config.StackGVisor}
 	var backends []string
 	switch runtime.GOOS {
@@ -81,14 +81,14 @@ func ttPerfVariants(t *testing.T) []ttPerfVariant {
 	}
 	variants := []ttPerfVariant{{}}
 	for _, stack := range stacks {
-		variants = append(variants, ttPerfVariant{program: jumpway, on: captures{tun: true}, stack: stack})
+		variants = append(variants, ttPerfVariant{program: bored, on: captures{tun: true}, stack: stack})
 	}
 	for _, backend := range backends {
-		variants = append(variants, ttPerfVariant{program: jumpway, on: captures{tproxy: true}, backend: backend})
+		variants = append(variants, ttPerfVariant{program: bored, on: captures{tproxy: true}, backend: backend})
 	}
 	for _, stack := range stacks {
 		for _, backend := range backends {
-			variants = append(variants, ttPerfVariant{program: jumpway, on: captures{tun: true, tproxy: true}, stack: stack, backend: backend})
+			variants = append(variants, ttPerfVariant{program: bored, on: captures{tun: true, tproxy: true}, stack: stack, backend: backend})
 		}
 	}
 	for _, program := range others {
@@ -124,13 +124,13 @@ type ttPerfResult struct {
 // takes for it. Each program runs in a process of its own; the test
 // is the client, and serves a SOCKS5 proxy on loopback every flow goes through, which answers every target from a sink
 // of its own: what differs between the variants is the capture alone. The baseline measures the sink over loopback with
-// nothing in between. The results are logged as a table, and written to JUMPWAY_E2E_PERF_OUT as Markdown when it is
-// set. Run with JUMPWAY_E2E_PERF=1, with bored and the test
+// nothing in between. The results are logged as a table, and written to BORED_E2E_PERF_OUT as Markdown when it is
+// set. Run with BORED_E2E_PERF=1, with bored and the test
 // both built without -race, which slows them down.
 func TestE2EPerfTransparent(t *testing.T) {
 	ttE2EGate(t)
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" || os.Getenv("JUMPWAY_E2E_PERF") != "1" {
-		t.Skip("measures every capture, changing the host's packet filter rules as well; set JUMPWAY_TPROXY_E2E=1 and JUMPWAY_E2E_PERF=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" || os.Getenv("BORED_E2E_PERF") != "1" {
+		t.Skip("measures every capture, changing the host's packet filter rules as well; set BORED_TPROXY_E2E=1 and BORED_E2E_PERF=1 to run")
 	}
 	routed := map[string]bool{"4": ttE2EHasRoute("udp4", ttE2EUDPTarget4), "6": ttE2EHasRoute("udp6", ttE2EUDPTarget6)}
 	sink := ttStartPerfSink(t)
@@ -159,9 +159,9 @@ func TestE2EPerfTransparent(t *testing.T) {
 				}
 				result := ttPerfMeasure(t, variant.String(), "IPv"+family, targets, usage)
 				if result.err != "" {
-					// What another program fails at is its own, and shows in the table; JumpWay must not fail.
+					// What another program fails at is its own, and shows in the table; bored must not fail.
 					report := t.Errorf
-					if variant.program != nil && variant.program.name != "jumpway" {
+					if variant.program != nil && variant.program.name != "bored" {
 						report = t.Logf
 					}
 					report("%s over IPv%s: %s", variant, family, result.err)
@@ -172,7 +172,7 @@ func TestE2EPerfTransparent(t *testing.T) {
 	}
 	table := ttPerfTable(results)
 	t.Logf("%s, %s/%s:\n%s", "transparent proxy performance", runtime.GOOS, runtime.GOARCH, table)
-	if out := os.Getenv("JUMPWAY_E2E_PERF_OUT"); out != "" {
+	if out := os.Getenv("BORED_E2E_PERF_OUT"); out != "" {
 		text := fmt.Sprintf("### Transparent proxy performance (%s)\n\n%s\n", runtime.GOOS, table)
 		if err := os.WriteFile(out, []byte(text), 0o644); err != nil {
 			t.Errorf("write %s: %v", out, err)

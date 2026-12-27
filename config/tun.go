@@ -11,8 +11,8 @@ type TUN struct {
 	Enabled bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
 	// ForwardWay names the way of ways the captured traffic goes out by; empty sends it from this machine.
 	ForwardWay string `yaml:"forward_way,omitempty" json:"forward_way,omitempty"`
-	// Name names the interface: jumpway0 and up on Linux, the JumpWay adapter on Windows, by default; macOS ignores it
-	// and picks a utunN.
+	// Name names the interface: bored0 and up on Linux, bored on Windows, by default; macOS ignores it and picks a
+	// utunN.
 	Name string `yaml:"name,omitempty" json:"name,omitempty"`
 	// Addresses are the device's own addresses with their subnets, at most one per family; empty means 198.18.0.1/30
 	// and fd00:6a77:7761::1/64.

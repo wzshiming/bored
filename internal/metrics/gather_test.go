@@ -35,7 +35,7 @@ type urlStatistics struct {
 
 type targetStatistics struct {
 	Network, Address, Via string
-	// Host is empty without a jumpway_target_info.
+	// Host is empty without a bored_target_info.
 	Host  string
 	Stats Stats
 }
@@ -56,7 +56,7 @@ func gather(test testing.TB, registry *Registry) statistics {
 	}
 	var all statistics
 	for _, family := range families {
-		level, name, _ := strings.Cut(strings.TrimPrefix(family.GetName(), "jumpway_"), "_")
+		level, name, _ := strings.Cut(strings.TrimPrefix(family.GetName(), "bored_"), "_")
 		for _, metric := range family.GetMetric() {
 			labels := map[string]string{}
 			for _, label := range metric.GetLabel() {
@@ -66,14 +66,14 @@ func gather(test testing.TB, registry *Registry) statistics {
 				continue
 			}
 			rule := all.rule(labels["rule"])
-			if family.GetName() == "jumpway_hop_info" {
+			if family.GetName() == "bored_hop_info" {
 				hop := rule.hop(labels["way"], labels["hop"])
 				if parent, err := strconv.Atoi(labels["parent"]); err == nil {
 					hop.ParentIndex = parent
 				}
 				continue
 			}
-			if family.GetName() == "jumpway_target_info" {
+			if family.GetName() == "bored_target_info" {
 				rule.target(labels).Host = labels["host"]
 				continue
 			}

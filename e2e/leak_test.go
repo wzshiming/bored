@@ -60,14 +60,14 @@ var ttE2ELeakProbes = []ttE2ELeakProbe{
 }
 
 // ttE2EVariant sets what the environment picks of conf that the transparent e2e runs again with: the TUN's stack,
-// JUMPWAY_E2E_TUN_STACK (system, mixed or gvisor), and the backend of TPROXY, JUMPWAY_E2E_TPROXY_BACKEND (such as nftables
+// BORED_E2E_TUN_STACK (system, mixed or gvisor), and the backend of TPROXY, BORED_E2E_TPROXY_BACKEND (such as nftables
 // on Linux); unset keeps the defaults.
 func ttE2EVariant(t *testing.T, conf *config.Config) {
 	t.Helper()
-	if stack := os.Getenv("JUMPWAY_E2E_TUN_STACK"); stack != "" {
+	if stack := os.Getenv("BORED_E2E_TUN_STACK"); stack != "" {
 		conf.TUN.Stack = stack
 	}
-	if backend := os.Getenv("JUMPWAY_E2E_TPROXY_BACKEND"); backend != "" {
+	if backend := os.Getenv("BORED_E2E_TPROXY_BACKEND"); backend != "" {
 		conf.TPROXY.Backend = backend
 	}
 	if conf.TUN.Stack != "" || conf.TPROXY.Backend != "" {
@@ -85,8 +85,8 @@ func ttE2EVariant(t *testing.T, conf *config.Config) {
 // routing leaves a socket bound to the address of another interface on that interface.
 func TestE2ETransparentNoLeak(t *testing.T) {
 	ttE2EGate(t)
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" {
-		t.Skip("changes the host's packet filter rules as well; set JUMPWAY_TPROXY_E2E=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" {
+		t.Skip("changes the host's packet filter rules as well; set BORED_TPROXY_E2E=1 to run")
 	}
 
 	// Read before any capture adds its routes: what the machine reaches on its own.
@@ -532,8 +532,8 @@ func ttE2EPhysicalAddr(t *testing.T, six bool) netip.Addr {
 // then refuses it; and the proxy must see nothing of it.
 func TestE2ETransparentRejectsDisabledFamily(t *testing.T) {
 	ttE2EGate(t)
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" {
-		t.Skip("changes the host's packet filter rules as well; set JUMPWAY_TPROXY_E2E=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" {
+		t.Skip("changes the host's packet filter rules as well; set BORED_TPROXY_E2E=1 to run")
 	}
 
 	routed := map[string]bool{"4": ttE2EHasRoute("udp4", ttE2EUDPTarget4), "6": ttE2EHasRoute("udp6", ttE2EUDPTarget6)}

@@ -246,7 +246,7 @@ func (app *testApp) address(t *testing.T, name string) string {
 type ttCounts struct{ total, up, down float64 }
 
 // ttCountLine is a line of the metrics that ttCounts are read from.
-var ttCountLine = regexp.MustCompile(`(?m)^jumpway_rule_(connections_total|bytes_total)\{(?:direction="(up|down)",)?rule="([^"]+)"\} (\S+)$`)
+var ttCountLine = regexp.MustCompile(`(?m)^bored_rule_(connections_total|bytes_total)\{(?:direction="(up|down)",)?rule="([^"]+)"\} (\S+)$`)
 
 // counts are those of the proxies and the captures, by name.
 func (app *testApp) counts(t *testing.T) map[string]ttCounts {

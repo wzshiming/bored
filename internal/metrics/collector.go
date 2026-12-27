@@ -34,13 +34,13 @@ var (
 	targetDescs = newCounterDescs("target", []string{"rule", "network", "target", "via"})
 	// The route label is the path of a route, see SetRoute.
 	routeDescs = newCounterDescs("route", []string{"rule", "route"})
-	hopInfo    = prometheus.NewDesc("jumpway_hop_info", "Proxy URL and parent hop for each configured hop.",
+	hopInfo    = prometheus.NewDesc("bored_hop_info", "Proxy URL and parent hop for each configured hop.",
 		[]string{"rule", "way", "hop", "url", "parent"}, nil)
-	targetInfo = prometheus.NewDesc("jumpway_target_info", "Host name a DNS reply through the capture last answered with the address of the target, for each target with one.",
+	targetInfo = prometheus.NewDesc("bored_target_info", "Host name a DNS reply through the capture last answered with the address of the target, for each target with one.",
 		[]string{"rule", "network", "target", "via", "host"}, nil)
-	targetsEvicted = prometheus.NewDesc("jumpway_rule_targets_evicted_total", "Total number of targets evicted from the rule.",
+	targetsEvicted = prometheus.NewDesc("bored_rule_targets_evicted_total", "Total number of targets evicted from the rule.",
 		[]string{"rule"}, nil)
-	resetTimestamp = prometheus.NewDesc("jumpway_stats_reset_timestamp_seconds", "Unix timestamp of the last statistics reset or registry creation.", nil, nil)
+	resetTimestamp = prometheus.NewDesc("bored_stats_reset_timestamp_seconds", "Unix timestamp of the last statistics reset or registry creation.", nil, nil)
 )
 
 // NewCollector exposes the statistics of r as Prometheus metrics.
@@ -57,7 +57,7 @@ func NewHandler(r *Registry, others ...prometheus.Collector) http.Handler {
 }
 
 func newCounterDescs(level string, labels []string) counterDescs {
-	prefix := "jumpway_" + level + "_"
+	prefix := "bored_" + level + "_"
 	return counterDescs{
 		bytes: prometheus.NewDesc(prefix+"bytes_total", "Total number of bytes transferred in each direction.",
 			append(labels, "direction"), nil),

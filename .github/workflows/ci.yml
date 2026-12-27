@@ -68,7 +68,7 @@ jobs:
       shell: bash
       run: |
         set -o pipefail
-        $SUDO env BORED="$RUNNER_TEMP/bored$EXE" JUMPWAY_TUN_E2E=1 "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 6m -test.run '^TestE2E' | tee "$RUNNER_TEMP/tun-e2e.log"
+        $SUDO env BORED="$RUNNER_TEMP/bored$EXE" BORED_TUN_E2E=1 "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 6m -test.run '^TestE2E' | tee "$RUNNER_TEMP/tun-e2e.log"
         for test in TestE2ETUNCaptureThroughRule TestE2ETUNUDPThroughRule; do
           grep -qF -- "--- PASS: $test (" "$RUNNER_TEMP/tun-e2e.log" || { echo "::error::$test did not pass"; exit 1; }
         done
@@ -85,7 +85,7 @@ jobs:
       shell: bash
       run: |
         set -o pipefail
-        $SUDO env BORED="$RUNNER_TEMP/bored$EXE" JUMPWAY_TPROXY_E2E=1 "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 6m -test.run '^TestE2ETPROXY' | tee "$RUNNER_TEMP/tproxy-e2e.log"
+        $SUDO env BORED="$RUNNER_TEMP/bored$EXE" BORED_TPROXY_E2E=1 "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 6m -test.run '^TestE2ETPROXY' | tee "$RUNNER_TEMP/tproxy-e2e.log"
         for test in TestE2ETPROXYCaptureThroughRule TestE2ETPROXYUDPThroughRule; do
           grep -qF -- "--- PASS: $test (" "$RUNNER_TEMP/tproxy-e2e.log" || { echo "::error::$test did not pass"; exit 1; }
         done
@@ -110,16 +110,16 @@ jobs:
       shell: bash
       run: |
         set -o pipefail
-        variants=(default JUMPWAY_E2E_TUN_STACK=mixed JUMPWAY_E2E_TUN_STACK=gvisor)
+        variants=(default BORED_E2E_TUN_STACK=mixed BORED_E2E_TUN_STACK=gvisor)
         if [ "$RUNNER_OS" = Linux ]; then
           command -v nft || { sudo apt-get update -q && sudo apt-get install -y -q nftables; }
-          variants+=(JUMPWAY_E2E_TPROXY_BACKEND=nftables)
+          variants+=(BORED_E2E_TPROXY_BACKEND=nftables)
         fi
         failed=0
         for variant in "${variants[@]}"; do
           echo "=== $variant"
           log="$RUNNER_TEMP/transparent-e2e-${variant#*=}.log"
-          vars=(BORED="$RUNNER_TEMP/bored$EXE" JUMPWAY_TUN_E2E=1 JUMPWAY_TPROXY_E2E=1)
+          vars=(BORED="$RUNNER_TEMP/bored$EXE" BORED_TUN_E2E=1 BORED_TPROXY_E2E=1)
           if [ "$variant" != default ]; then vars+=("$variant"); fi
           $SUDO env "${vars[@]}" "$RUNNER_TEMP/capture-e2e.test$EXE" -test.v -test.timeout 10m -test.run '^TestE2ETransparent' | tee "$log" || failed=1
           tests=(TestE2ETransparentAutoThroughRule TestE2ETransparentNoLeak TestE2ETransparentRejectsDisabledFamily TestE2ETransparentWebRTC)

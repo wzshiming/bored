@@ -22,7 +22,7 @@ import (
 )
 
 // ttSwitchNetwork tells the test that it runs in a network namespace of its own, for its routes to be its own.
-const ttSwitchNetwork = "JUMPWAY_E2E_SWITCH_NETWORK"
+const ttSwitchNetwork = "BORED_E2E_SWITCH_NETWORK"
 
 // ttSwitchServer is an address both captures take by their default rules, which only the default route leads to.
 const ttSwitchServer = "5.6.7.8"
@@ -31,8 +31,8 @@ const ttSwitchServer = "5.6.7.8"
 // take its place and run beside it: both go on, though every capture takes their server, and so do those opened by then.
 func TestE2ETransparentSwitchKeepsConnections(t *testing.T) {
 	ttE2EGate(t)
-	if os.Getenv("JUMPWAY_TPROXY_E2E") != "1" {
-		t.Skip("changes packet filter rules as well; set JUMPWAY_TPROXY_E2E=1 to run")
+	if os.Getenv("BORED_TPROXY_E2E") != "1" {
+		t.Skip("changes packet filter rules as well; set BORED_TPROXY_E2E=1 to run")
 	}
 	if os.Getenv(ttSwitchNetwork) == "" {
 		self, err := os.Executable()
