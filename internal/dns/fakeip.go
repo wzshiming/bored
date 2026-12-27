@@ -1,7 +1,6 @@
 package dns
 
 import (
-	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
@@ -48,31 +47,31 @@ func FakeFilter(f config.FakeIP, more []string) []string {
 func CheckFakeIP(f config.FakeIP, field string) error {
 	seen := make(map[ip.Family]bool, 2)
 	for index, text := range f.Ranges {
-		name := fmt.Sprintf("%s.ranges[%d] %q", field, index, text)
+		name := config.Errorf("%s[%d] %q", config.Term(field+".ranges"), index, text)
 		network, err := netip.ParsePrefix(text)
 		if err != nil || network.Addr().Zone() != "" || network.Addr().Is4In6() {
-			return fmt.Errorf("%s must be a network, as 198.19.0.0/16", name)
+			return config.Errorf("%w must be a network, as 198.19.0.0/16", name)
 		}
 		if network.Masked() != network {
-			return fmt.Errorf("%s must be a network, as %s, without the bits of an address", name, network.Masked())
+			return config.Errorf("%w must be a network, as %s, without the bits of an address", name, network.Masked())
 		}
 		family := ip.FamilyOf(network.Addr().Is4())
 		if seen[family] {
-			return fmt.Errorf("%s is the second range of its family, one per family is allowed", name)
+			return config.Errorf("%w is the second range of its family, one per family is allowed", name)
 		}
 		seen[family] = true
 		if network.Bits() > family.PeerBits {
-			return fmt.Errorf("%s holds too few addresses, an IPv4 range must be /30 or wider and an IPv6 one /126 or wider", name)
+			return config.Errorf("%w holds too few addresses, an IPv4 range must be /30 or wider and an IPv6 one /126 or wider", name)
 		}
 		for _, excluded := range fakeIPExcluded {
 			if excluded.Overlaps(network) {
-				return fmt.Errorf("%s overlaps %s, whose addresses no route takes to the capture", name, excluded)
+				return config.Errorf("%w overlaps %s, whose addresses no route takes to the capture", name, excluded)
 			}
 		}
 	}
 	for index, domain := range f.Filter {
 		if err := rule.CheckDomain(domain); err != nil {
-			return fmt.Errorf("%s.filter[%d] %q: %w", field, index, domain, err)
+			return config.Errorf("%s[%d] %q: %w", config.Term(field+".filter"), index, domain, err)
 		}
 	}
 	return nil

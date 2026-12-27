@@ -1,8 +1,6 @@
 package ways
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/bored/config"
 	"github.com/wzshiming/bored/internal/lib/value"
 )
@@ -36,7 +34,7 @@ func ResolveRoutes(ways []config.Way, routes []config.Route, names Names, resolv
 	}
 	byName := value.Index(ways)
 	if countRoutes(byName, routes, map[string]int{}) > maxRoutes {
-		return nil, fmt.Errorf("routes, with those of the ways they name, are more than %d", maxRoutes)
+		return nil, config.Errorf("routes, with those of the %s they name, are more than %d", config.Term("ways"), maxRoutes)
 	}
 	return resolveRoutes(routes, func(name string) config.Way { return byName[name] }, resolveHops), nil
 }

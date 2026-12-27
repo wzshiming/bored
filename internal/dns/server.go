@@ -155,7 +155,7 @@ func checkServers(prefix string, texts []string, families config.IP) error {
 			return err
 		}
 		if first, ok := seen[server]; ok {
-			return fmt.Errorf("%s %q repeats %s[%d]", name, text, prefix, first)
+			return config.Errorf("%s %q repeats %s[%d]", config.Term(name), text, config.Term(prefix), first)
 		}
 		seen[server] = i
 	}
@@ -165,12 +165,12 @@ func checkServers(prefix string, texts []string, families config.IP) error {
 // checkServer checks text, a server of the dns settings named name, which parsed to server or failed with err.
 func checkServer(name, text string, server Server, err error, families config.IP) error {
 	if err != nil {
-		return fmt.Errorf("%s %q %w", name, text, err)
+		return config.Errorf("%s %q %w", config.Term(name), text, err)
 	}
 	host, _, _ := net.SplitHostPort(server.Address)
 	if addr, err := netip.ParseAddr(host); err == nil {
 		if family := ip.FamilyOf(addr.Unmap().Is4()); ip.LeavesOut(families, family) {
-			return fmt.Errorf("%s %q is an %s address, the family %s leaves out", name, text, family.Name, family.Setting)
+			return config.Errorf("%s %q is an %s address, the family %s leaves out", config.Term(name), text, family.Name, config.Term(family.Setting))
 		}
 	}
 	return nil

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/wzshiming/bored/config"
 	"maps"
 	"os"
 	"slices"
@@ -51,12 +52,12 @@ func (l List) Check() error {
 	for i, entry := range l.Entries {
 		var b Builder
 		if !b.Text(entry) {
-			return fmt.Errorf("entries[%d] %q is no address, CIDR or domain", i, entry)
+			return config.Errorf("entries[%d] %q is no address, CIDR or domain", i, entry)
 		}
 	}
 	for i, source := range l.Sources {
 		if err := source.Check(); err != nil {
-			return fmt.Errorf("sources[%d] %w", i, err)
+			return config.Errorf("sources[%d] %w", i, err)
 		}
 	}
 	return nil

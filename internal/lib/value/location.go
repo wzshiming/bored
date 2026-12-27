@@ -67,7 +67,7 @@ func (l Location) check() error {
 	case l.File == "" && l.URL == "":
 		return errors.New("has neither file nor url")
 	case l.URL == "" && l.Download != (config.Download{}):
-		return errors.New("download is only used with url")
+		return config.Errorf("%s only used with url", config.Term("download is"))
 	case l.URL != "" && !IsHTTP(l.URL):
 		return fmt.Errorf("url %q is no http or https URL", l.URL)
 	}

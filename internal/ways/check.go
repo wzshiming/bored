@@ -60,13 +60,13 @@ func Check(ways []config.Way, names Names) error {
 	byName := value.Index(ways)
 	for _, way := range ways {
 		if loop := value.FindLoop(way.Name, func(name string) []string { return routedWays(byName[name].Routes) }); loop != nil {
-			return fmt.Errorf("%s.routes lead back round a loop of ways: %s", value.Item("ways", way.Name), strings.Join(loop, " → "))
+			return config.Errorf("%s lead back round a loop of %s: %s", config.Term(value.Item("ways", way.Name)+".routes"), config.Term("ways"), strings.Join(loop, " → "))
 		}
 	}
 	counts := map[string]int{}
 	for _, way := range ways {
 		if countRoutes(byName, way.Routes, counts) > maxRoutes {
-			return fmt.Errorf("%s.routes, with those of the ways they name, are more than %d", value.Item("ways", way.Name), maxRoutes)
+			return config.Errorf("%s, with those of the %s they name, are more than %d", config.Term(value.Item("ways", way.Name)+".routes"), config.Term("ways"), maxRoutes)
 		}
 	}
 	return nil
@@ -78,7 +78,7 @@ func checkNoDNS(prefix string, routes []config.Route) error {
 	for index, r := range routes {
 		field := fmt.Sprintf("%s[%d]", prefix, index)
 		if r.DNS != "" {
-			return fmt.Errorf("%s.dns %q is set, but only a way has a dns: name a way with it in forward_way", field, r.DNS)
+			return config.Errorf("%s %q is set, but only a way has a dns: name a way with it in forward_way", config.Term(field+".dns"), r.DNS)
 		}
 		if err := checkNoDNS(field+".routes", r.Routes); err != nil {
 			return err
@@ -118,12 +118,12 @@ func checkFork(prefix string, routes []config.Route, hasWay func(name string) bo
 				return err
 			}
 			if len(r.Hops) != 0 || len(r.Routes) != 0 {
-				return fmt.Errorf("%s.action %q ends the path: it takes no hops and no routes", field, r.Action)
+				return config.Errorf("%s %q ends the path: it takes no %s and no routes", config.Term(field+".action"), r.Action, config.Term("hops"))
 			}
 		}
 		if r.ForwardWay != "" {
 			if r.Action != "" || len(r.Hops) != 0 || len(r.Routes) != 0 {
-				return fmt.Errorf("%s.forward_way %q ends the path: it takes no hops, no routes and no action", field, r.ForwardWay)
+				return config.Errorf("%s %q ends the path: it takes no %s, no routes and no action", config.Term(field+".forward_way"), r.ForwardWay, config.Term("hops"))
 			}
 			if err := value.CheckNamed(field+".forward_way", r.ForwardWay, "ways", hasWay); err != nil {
 				return err
@@ -141,11 +141,11 @@ func checkFork(prefix string, routes []config.Route, hasWay func(name string) bo
 			}
 		})
 		if missing != "" {
-			return fmt.Errorf("%s.match.list %q is not one of lists", field, missing)
+			return config.Errorf("%s %q is not one of lists", config.Term(field+".match.list"), missing)
 		}
 	}
 	if _, err := route.CompileExprs(Exprs(routes)); err != nil {
-		return fmt.Errorf("%s%w", prefix, err)
+		return config.Errorf("%s%w", config.Term(prefix), err)
 	}
 	for index, r := range routes {
 		if err := checkFork(fmt.Sprintf("%s[%d].routes", prefix, index), r.Routes, hasWay, names); err != nil {

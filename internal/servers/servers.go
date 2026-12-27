@@ -1,7 +1,6 @@
 package servers
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -62,7 +61,7 @@ func (s Set) Has(name string) bool { _, ok := s.urls[name]; return ok }
 func (s Set) Check() error {
 	err := value.CheckNames("servers", s.configured, func(section, name string) error {
 		if err := value.CheckServerName(name); err != nil {
-			return fmt.Errorf("%s: the name %w", section, err)
+			return config.Errorf("%s: the name %w", config.Term(section), err)
 		}
 		return nil
 	})
@@ -76,7 +75,7 @@ func (s Set) Check() error {
 	}
 	for _, server := range s.configured {
 		if loop := value.FindLoop(server.Name, func(name string) []string { return s.urls[name] }); loop != nil {
-			return fmt.Errorf("%s leads back round a loop of servers: %s", value.Item("servers", server.Name), strings.Join(loop, " → "))
+			return config.Errorf("%s leads back round a loop of %s: %s", config.Term(value.Item("servers", server.Name)), config.Term("servers"), strings.Join(loop, " → "))
 		}
 	}
 	return nil

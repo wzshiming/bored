@@ -2,7 +2,6 @@ package value
 
 import (
 	"cmp"
-	"fmt"
 	"iter"
 	"maps"
 	"slices"
@@ -14,7 +13,7 @@ import (
 // CheckNamed fails when name, the value of field, is neither empty nor one of section, which has tells.
 func CheckNamed(field, name, section string, has func(name string) bool) error {
 	if name != "" && !has(name) {
-		return fmt.Errorf("%s %q is not one of %s", field, name, section)
+		return config.Errorf("%s %q is not one of %s", config.Term(field), name, config.Term(section))
 	}
 	return nil
 }
@@ -23,10 +22,10 @@ func CheckNamed(field, name, section string, has func(name string) bool) error {
 // end of the way of that name. hasWay tells the ways it may name.
 func CheckListen(field string, listen config.Address, way string, hasWay func(name string) bool) error {
 	if err := listen.Check(); err != nil {
-		return fmt.Errorf("%s.listen %w", field, err)
+		return config.Errorf("%s %w", config.Term(field+".listen"), err)
 	}
 	if listen.Virtual() != "" && way != "" {
-		return fmt.Errorf("%s.listen_way is set, but %s.listen is an in-process channel, of this machine", field, field)
+		return config.Errorf("%s is set, but %s is an in-process channel, of this machine", config.Term(field+".listen_way"), config.Term(field+".listen"))
 	}
 	return CheckNamed(field+".listen_way", way, "ways", hasWay)
 }
@@ -34,10 +33,10 @@ func CheckListen(field string, listen config.Address, way string, hasWay func(na
 // CheckName checks name, a key of section.
 func CheckName(section, name string) error {
 	if name == "" || strings.TrimSpace(name) != name {
-		return fmt.Errorf("%s: the name %q must not be empty, nor start or end with whitespace", section, name)
+		return config.Errorf("%s: the name %q must not be empty, nor start or end with whitespace", config.Term(section), name)
 	}
 	if strings.Contains(name, "/") {
-		return fmt.Errorf("%s: the name %q must not contain \"/\"", section, name)
+		return config.Errorf("%s: the name %q must not contain \"/\"", config.Term(section), name)
 	}
 	return nil
 }
@@ -64,7 +63,7 @@ func Sorted[K cmp.Ordered, V any](m map[K]V) iter.Seq2[K, V] {
 // CheckDuration fails when d, the value of field, is negative, which a file cannot have it be, but a program can.
 func CheckDuration(field string, d config.Duration) error {
 	if d < 0 {
-		return fmt.Errorf("%s %s is negative", field, d)
+		return config.Errorf("%s %s is negative", config.Term(field), d)
 	}
 	return nil
 }
@@ -74,7 +73,7 @@ func CheckEnum(field, value string, allowed ...string) error {
 	if slices.Contains(allowed, value) {
 		return nil
 	}
-	return fmt.Errorf("%s %q is unknown", field, value)
+	return config.Errorf("%s %q is unknown", config.Term(field), value)
 }
 
 // FindLoop returns the names from name on that lead back to one of them, by what next tells each leads to; nil when

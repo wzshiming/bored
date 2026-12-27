@@ -33,20 +33,20 @@ func checkHosts(name string, entries map[string][]string) error {
 	for _, domain := range slices.Sorted(maps.Keys(entries)) {
 		field := fmt.Sprintf("%s[%q]", name, domain)
 		if err := rule.CheckDomain(domain); err != nil {
-			return fmt.Errorf("%s: %w", field, err)
+			return config.Errorf("%s: %w", config.Term(field), err)
 		}
 		addresses := entries[domain]
 		if len(addresses) == 0 {
-			return fmt.Errorf("%s has no address, give one or more, as 192.0.2.1", field)
+			return config.Errorf("%s has no address, give one or more, as 192.0.2.1", config.Term(field))
 		}
 		seen := make(map[netip.Addr]int, len(addresses))
 		for index, text := range addresses {
 			addr, err := netip.ParseAddr(text)
 			if err != nil || addr.Zone() != "" {
-				return fmt.Errorf("%s[%d] %q must be an IP address, as 192.0.2.1 or 2001:db8::1", field, index, text)
+				return config.Errorf("%s[%d] %q must be an IP address, as 192.0.2.1 or 2001:db8::1", config.Term(field), index, text)
 			}
 			if first, ok := seen[addr.Unmap()]; ok {
-				return fmt.Errorf("%s[%d] %q repeats %s[%d]", field, index, text, field, first)
+				return config.Errorf("%s[%d] %q repeats %s[%d]", config.Term(field), index, text, config.Term(field), first)
 			}
 			seen[addr.Unmap()] = index
 		}

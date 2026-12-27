@@ -1,8 +1,6 @@
 package value
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/bored/config"
 )
 
@@ -69,7 +67,7 @@ func CheckNames[T Named](section string, items []T, check func(section, name str
 			return err
 		}
 		if seen[name] {
-			return fmt.Errorf("%s: the name %q is given twice", section, name)
+			return config.Errorf("%s: the name %q is given twice", config.Term(section), name)
 		}
 		seen[name] = true
 	}

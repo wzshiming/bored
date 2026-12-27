@@ -3,15 +3,13 @@
 package ip
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/bored/config"
 )
 
 // Check checks c, named field: one family is left.
 func Check(c config.IP, field string) error {
 	if !c.IPv4.IsEnabled() && !c.IPv6.IsEnabled() {
-		return fmt.Errorf("%s.ipv4.enabled and %s.ipv6.enabled cannot both be false: no address would be left", field, field)
+		return config.Errorf("%s and %s cannot both be false: no address would be left", config.Term(field+".ipv4.enabled"), config.Term(field+".ipv6.enabled"))
 	}
 	return nil
 }
