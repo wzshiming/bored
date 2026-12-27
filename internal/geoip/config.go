@@ -1,7 +1,6 @@
 package geoip
 
 import (
-	"fmt"
 	"path/filepath"
 
 	"github.com/wzshiming/bored/config"
@@ -29,7 +28,7 @@ func SettingsOf(c config.GeoIP, configDir string) (Settings, error) {
 		ResolveNames:  c.ResolveDomains == nil || *c.ResolveDomains,
 	}
 	if err := s.Validate(); err != nil {
-		return s, fmt.Errorf("geoip: %w", err)
+		return s, config.Errorf("%s: %w", config.Term("geoip"), err)
 	}
 	return s.Normalize(), nil
 }

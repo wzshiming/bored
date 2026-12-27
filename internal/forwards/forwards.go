@@ -1,8 +1,6 @@
 package forwards
 
 import (
-	"fmt"
-
 	"github.com/wzshiming/bored/config"
 	"github.com/wzshiming/bored/internal/lib/value"
 )
@@ -16,17 +14,17 @@ func Check(f config.Forward, field string, hasWay func(name string) bool) error 
 		return err
 	}
 	if err := f.Forward.Check(); err != nil {
-		return fmt.Errorf("%s.forward %w", field, err)
+		return config.Errorf("%s %w", config.Term(field+".forward"), err)
 	}
 	if f.Forward.AnyPort() {
-		return fmt.Errorf("%s.forward %q must have a port other than 0", field, f.Forward)
+		return config.Errorf("%s %q must have a port other than 0", config.Term(field+".forward"), f.Forward)
 	}
 	if channel := f.Forward.Virtual(); channel != "" {
 		if f.ForwardWay != "" {
-			return fmt.Errorf("%s.forward_way is set, but %s.forward is an in-process channel, which is dialled by none", field, field)
+			return config.Errorf("%s is set, but %s is an in-process channel, which is dialled by none", config.Term(field+".forward_way"), config.Term(field+".forward"))
 		}
 		if channel == f.Listen.Virtual() {
-			return fmt.Errorf("%s.forward %q loops back to its own listener", field, f.Forward)
+			return config.Errorf("%s %q loops back to its own listener", config.Term(field+".forward"), f.Forward)
 		}
 	}
 	return nil

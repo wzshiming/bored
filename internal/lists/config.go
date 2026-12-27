@@ -1,7 +1,6 @@
 package lists
 
 import (
-	"fmt"
 	"path/filepath"
 
 	"github.com/wzshiming/bored/config"
@@ -20,7 +19,7 @@ func ListOf(c config.List, configDir string) (List, error) {
 	for i, s := range c.Sources {
 		source, err := sourceOf(s, configDir)
 		if err != nil {
-			return list, fmt.Errorf("sources[%d] %w", i, err)
+			return list, config.Errorf("sources[%d] %w", i, err)
 		}
 		list.Sources = append(list.Sources, source)
 	}
@@ -63,7 +62,7 @@ func Resolve(section []config.List, configDir string) map[string]List {
 func Check(section []config.List) error {
 	err := value.CheckNames("lists", section, func(section, name string) error {
 		if err := route.CheckListName(name); err != nil {
-			return fmt.Errorf("%s: %w", section, err)
+			return config.Errorf("%s: %w", config.Term(section), err)
 		}
 		return nil
 	})
@@ -72,7 +71,7 @@ func Check(section []config.List) error {
 	}
 	for _, list := range section {
 		if _, err := ListOf(list, ""); err != nil {
-			return fmt.Errorf("%s: %w", value.Item("lists", list.Name), err)
+			return config.Errorf("%s: %w", config.Term(value.Item("lists", list.Name)), err)
 		}
 	}
 	return nil

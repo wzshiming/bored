@@ -17,7 +17,7 @@ func Key(c config.API) string {
 func CheckEndpoints(c config.API) error {
 	for i, name := range c.Endpoints {
 		if !slices.Contains(config.AllEndpoints, name) {
-			return fmt.Errorf("admin.api.endpoints[%d] %q is not an endpoint, which are %s", i, name, strings.Join(config.AllEndpoints, ", "))
+			return config.Errorf("%s[%d] %q is not an endpoint, which are %s", config.Term("admin.api.endpoints"), i, name, strings.Join(config.AllEndpoints, ", "))
 		}
 	}
 	return nil
@@ -30,11 +30,11 @@ func CheckAccess(c config.API) error {
 		return nil
 	}
 	if len(c.Endpoints) == 0 {
-		return fmt.Errorf("admin.api.endpoints names nothing to serve, of %s", strings.Join(config.AllEndpoints, ", "))
+		return config.Errorf("%s names nothing to serve, of %s", config.Term("admin.api.endpoints"), strings.Join(config.AllEndpoints, ", "))
 	}
 	// The permissions of a unix socket keep the other users out.
 	if c.Token == "" && !c.Listen.Loopback() {
-		return fmt.Errorf("admin.api.token is required to listen on %s, which other machines may reach", c.Listen)
+		return config.Errorf("%s is required to listen on %s, which other machines may reach", config.Term("admin.api.token"), c.Listen)
 	}
 	return nil
 }

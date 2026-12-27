@@ -28,10 +28,10 @@ func Check(p config.Proxy, field string, hasWay func(name string) bool) error {
 // checkProtocols checks the shared credentials of a proxy and its protocols.
 func checkProtocols(prefix string, proxy config.Proxy) error {
 	if strings.Contains(proxy.Username, ":") {
-		return fmt.Errorf("%s.username %q must not contain \":\"", prefix, proxy.Username)
+		return config.Errorf("%s %q must not contain \":\"", config.Term(prefix+".username"), proxy.Username)
 	}
 	if proxy.Cipher != "" && !shadowsocks.IsCipher(proxy.Cipher) {
-		return fmt.Errorf("%s.cipher %q is unsupported", prefix, proxy.Cipher)
+		return config.Errorf("%s %q is unsupported", config.Term(prefix+".cipher"), proxy.Cipher)
 	}
 	types := make(map[string]bool, len(proxy.Protocols))
 	for index, protocol := range proxy.Protocols {
@@ -40,21 +40,21 @@ func checkProtocols(prefix string, proxy config.Proxy) error {
 			return err
 		}
 		if types[protocol.Type] {
-			return fmt.Errorf("%s %q is duplicated", field, protocol.Type)
+			return config.Errorf("%s %q is duplicated", config.Term(field), protocol.Type)
 		}
 		types[protocol.Type] = true
 		if strings.Contains(protocol.Username, ":") {
-			return fmt.Errorf("%s.username %q must not contain \":\"", field, protocol.Username)
+			return config.Errorf("%s %q must not contain \":\"", config.Term(field+".username"), protocol.Username)
 		}
 		if protocol.Cipher != "" && protocol.Type != config.ProtocolShadowsocks {
-			return fmt.Errorf("%s.cipher is only used by ss", field)
+			return config.Errorf("%s is only used by ss", config.Term(field+".cipher"))
 		}
 		if protocol.Cipher != "" && !shadowsocks.IsCipher(protocol.Cipher) {
-			return fmt.Errorf("%s.cipher %q is unsupported", field, protocol.Cipher)
+			return config.Errorf("%s %q is unsupported", config.Term(field+".cipher"), protocol.Cipher)
 		}
 	}
 	if len(proxy.Protocols) != 0 && proxy.Cipher != "" && !types[config.ProtocolShadowsocks] {
-		return fmt.Errorf("%s.cipher is set but protocols has no ss", prefix)
+		return config.Errorf("%s is set but protocols has no ss", config.Term(prefix+".cipher"))
 	}
 	return nil
 }
@@ -79,21 +79,21 @@ func checkCredentials(prefix string, proxy config.Proxy) error {
 		if served.Type == config.ProtocolShadowsocks {
 			switch {
 			case served.Cipher == "":
-				return fmt.Errorf("%s.cipher is empty", field)
+				return config.Errorf("%s is empty", config.Term(field+".cipher"))
 			case served.Password != "":
 			case raw.Cipher != "":
-				return fmt.Errorf("%s.cipher is set but password is empty", field)
+				return config.Errorf("%s is set but password is empty", config.Term(field+".cipher"))
 			default:
-				return fmt.Errorf("%s.cipher is set but password is empty", prefix)
+				return config.Errorf("%s is set but password is empty", config.Term(prefix+".cipher"))
 			}
 			continue
 		}
 		switch {
 		case served.Password == "" || served.Username != "":
 		case raw.Password != "":
-			return fmt.Errorf("%s.password is set but username is empty", field)
+			return config.Errorf("%s is set but username is empty", config.Term(field+".password"))
 		case !sharedForSS:
-			return fmt.Errorf("%s.password is set but username is empty", prefix)
+			return config.Errorf("%s is set but username is empty", config.Term(prefix+".password"))
 		}
 	}
 	return nil

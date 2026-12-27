@@ -92,10 +92,10 @@ func wayDNS(resolvers []config.Resolver) func(field, name string) error {
 		resolver, ok := byName[name]
 		switch {
 		case !ok:
-			return fmt.Errorf("%s %q is not one of dns.resolvers", field, name)
+			return config.Errorf("%s %q is not one of %s", config.Term(field), name, config.Term("dns.resolvers"))
 		case len(resolver.Servers) == 0:
 			// Without servers it asks the server a captured query was sent to, which the dial of a way has none of.
-			return fmt.Errorf("%s %q names a resolver without servers, which asks the server each captured query was sent to: list servers in it", field, name)
+			return config.Errorf("%s %q names a resolver without servers, which asks the server each captured query was sent to: list servers in it", config.Term(field), name)
 		}
 		return nil
 	}
@@ -105,7 +105,7 @@ func wayDNS(resolvers []config.Resolver) func(field, name string) error {
 // with their resolvers.
 func validateDownloads(c *config.Config) error {
 	if c.Download.Direct {
-		return fmt.Errorf("download.direct is only used by what is downloaded: without a way, download is direct")
+		return config.Errorf("%s is only used by what is downloaded: without a way, download is direct", config.Term("download.direct"))
 	}
 	hasWay := value.Has(c.Ways)
 	if err := value.CheckDownload(c.Download, "download", hasWay); err != nil {
@@ -166,13 +166,14 @@ func validateCapture(c *config.Config) error {
 func validateFakeRanges(c *config.Config, field string) error {
 	fake := c.DNS.FakeIP
 	for _, network := range dns.FakeRanges(fake) {
-		name := fmt.Sprintf("%s.ranges %s", field, network)
+		ranges := config.Term(field + ".ranges")
+		name := config.Errorf("%s %s", ranges, network)
 		if len(fake.Ranges) == 0 {
-			name = fmt.Sprintf("the default range %s of %s.ranges", network, field)
+			name = config.Errorf("the default range %s of %s", network, ranges)
 		}
 		for _, address := range value.OrDefault(c.TUN.Addresses, config.Default().TUN.Addresses) {
 			if subnet, err := netip.ParsePrefix(address); err == nil && subnet.Masked().Overlaps(network) {
-				return fmt.Errorf("%s overlaps the subnet of the TUN address %s: the TUN would keep its addresses for itself", name, address)
+				return config.Errorf("%w overlaps the subnet of the TUN address %s: the TUN would keep its addresses for itself", name, address)
 			}
 		}
 	}
@@ -211,7 +212,7 @@ func validateEntries(c *config.Config, used addresses) error {
 	for _, forward := range c.Forwards {
 		field := value.Item("forwards", forward.Name)
 		if hasProxy(forward.Name) {
-			return fmt.Errorf("%s has the name of a proxy: a forward and a proxy take different ones", field)
+			return config.Errorf("%s has the name of a proxy: a forward and a proxy take different ones", config.Term(field))
 		}
 		if err := forwards.Check(forward, field, hasWay); err != nil {
 			return err
@@ -232,7 +233,7 @@ func validateEntries(c *config.Config, used addresses) error {
 // to listen: its routes, which may lead to some, are of what is dialled.
 func validateListenWay(field, name string, named map[string]config.Way) error {
 	if name != "" && len(named[name].Hops) == 0 {
-		return fmt.Errorf("%s.listen_way %q names a way without hops, which has no server to listen", field, name)
+		return config.Errorf("%s %q names a way without hops, which has no server to listen", config.Term(field+".listen_way"), name)
 	}
 	return nil
 }
@@ -243,7 +244,7 @@ func checkEntryName(section, name string) error {
 		return err
 	}
 	if name == EntryTUN || name == EntryTPROXY {
-		return fmt.Errorf("%s: the name %q is that of the section %s", section, name, name)
+		return config.Errorf("%s: the name %q is that of the section %s", config.Term(section), name, name)
 	}
 	return nil
 }
@@ -279,7 +280,7 @@ func (a addresses) claim(owner string, address config.Address) error {
 		return nil
 	}
 	if other, ok := a[address.String()]; ok {
-		return fmt.Errorf("%s.listen %s is already used by %s", owner, address, other)
+		return config.Errorf("%s %s is already used by %s", config.Term(owner+".listen"), address, config.Term(other))
 	}
 	a[address.String()] = owner
 	return nil

@@ -24,7 +24,7 @@ func LocalHostsFiles(r config.Resolver, configDir string) ([]value.LocalFile, er
 			err = errors.New("has no file")
 		}
 		if err != nil {
-			return files, fmt.Errorf("hosts_files[%d] %w", i, err)
+			return files, config.Errorf("hosts_files[%d] %w", i, err)
 		}
 		files = append(files, file)
 	}
@@ -42,7 +42,7 @@ func checkResolver(r config.Resolver, field string, families config.IP, hasWay f
 		return err
 	}
 	if r.ForwardWay != "" && r.Direct {
-		return fmt.Errorf("%s.forward_way and %s.direct cannot both be set", field, field)
+		return config.Errorf("%s and %s cannot both be set", config.Term(field+".forward_way"), config.Term(field+".direct"))
 	}
 	if err := value.CheckNamed(field+".forward_way", r.ForwardWay, "ways", hasWay); err != nil {
 		return err
@@ -59,7 +59,7 @@ func checkResolver(r config.Resolver, field string, families config.IP, hasWay f
 		}
 	}
 	if _, err := LocalHostsFiles(r, ""); err != nil {
-		return fmt.Errorf("%s.%w", field, err)
+		return config.Errorf("%s.%w", config.Term(field), err)
 	}
 	return nil
 }
