@@ -49,6 +49,13 @@ var (
 	TUNAddressHosts = capture.TUNAddressHosts
 	// NoProxyCacheDir is where the URLs of no_proxy.from_file are downloaded, under Options.Dir.
 	NoProxyCacheDir = noproxy.CacheDir
+	// NoProxyList reads the no_proxy list of a section, sorted and without duplicates, from the files it names and the
+	// downloads under Options.Dir, and tells report of the sources it cannot read, with line 0 for one that does not open.
+	NoProxyList = noproxy.Read
+	// NoProxyURLs are the URLs of a section no_proxy, which are downloaded.
+	NoProxyURLs = noproxy.URLs
+	// ParseNetwork reads an IP, as the network of that one address, or a CIDR, masked to its network.
+	ParseNetwork = value.ParseNetwork
 	// CacheFile is the file in a cache directory that holds what a URL served.
 	CacheFile = value.CacheFile
 	// ParseHosts reads a hosts file as the runtime does, one entry for each name, in the order they first come in.
