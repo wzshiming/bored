@@ -81,8 +81,12 @@ func openSource(configDir, file string) (*os.File, error) {
 }
 
 // GetList merges the entries of every source, sorted and without duplicates; configDir resolves the files that start
-// with "." and holds the downloads. A source that cannot be read is logged and skipped, and one not downloaded yet skipped.
-func GetList(c config.NoProxy, configDir string) []string {
+// with "." and holds the downloads. A source that cannot be read is told to report, with line 0 when it does not open,
+// and skipped, and one not downloaded yet skipped. A nil report logs them.
+func GetList(c config.NoProxy, configDir string, report func(err error, file string, line int)) []string {
+	if report == nil {
+		report = logUnread
+	}
 	set := map[string]struct{}{}
 	for _, item := range c.List {
 		addEntries(set, item)
@@ -96,7 +100,7 @@ func GetList(c config.NoProxy, configDir string) []string {
 			continue
 		}
 		if err != nil {
-			log.Error(err, "Open File", "file", file)
+			report(err, file, 0)
 			continue
 		}
 		reader := bufio.NewReader(f)
@@ -104,7 +108,7 @@ func GetList(c config.NoProxy, configDir string) []string {
 			line, _, err := reader.ReadLine()
 			if err != nil {
 				if err != io.EOF {
-					log.Error(err, "Open File", "file", file, "line", i+1)
+					report(err, file, i+1)
 				}
 				break
 			}
@@ -118,6 +122,15 @@ func GetList(c config.NoProxy, configDir string) []string {
 	}
 	sort.Strings(list)
 	return list
+}
+
+// logUnread logs a source that cannot be read.
+func logUnread(err error, file string, line int) {
+	if line == 0 {
+		log.Error(err, "Open File", "file", file)
+		return
+	}
+	log.Error(err, "Open File", "file", file, "line", line)
 }
 
 // addEntries adds the comma-separated entries of val to set, trimmed of whitespace.

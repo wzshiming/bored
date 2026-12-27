@@ -45,7 +45,7 @@ func (a *Engine) assemble(conf, before *config.Config) *assembly {
 	s := &assembly{Engine: a, conf: conf, base: outbound.Direct()}
 	s.transparent = transparent(conf)
 	s.exposed = before != nil && s.transparent && !transparent(before)
-	noProxy := noproxy.GetList(conf.NoProxy, a.dir)
+	noProxy := noproxy.GetList(conf.NoProxy, a.dir, nil)
 	s.matcher = hostmatcher.NewMatcher(noProxy)
 	s.facts = sections.CaptureFacts(conf, noProxy)
 	// The hosts of the hops are those this machine dials, and so resolves, itself. The ranges validated: none is refused.
