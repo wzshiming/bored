@@ -31,6 +31,11 @@ func Read(path string) ([]byte, error) {
 	return data, err
 }
 
+// Remove removes the file at path; it retries while a concurrent Read holds it.
+func Remove(path string) error {
+	return retry(func() error { return os.Remove(path) })
+}
+
 // retry calls op up to retryAttempts times, retryBackoff apart, while it fails because another handle holds the file.
 func retry(op func() error) error {
 	err := op()

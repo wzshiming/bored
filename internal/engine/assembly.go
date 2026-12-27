@@ -47,14 +47,7 @@ func (a *Engine) assemble(conf, before *config.Config) *assembly {
 	s.exposed = before != nil && s.transparent && !transparent(before)
 	noProxy := noproxy.GetList(conf.NoProxy, a.dir)
 	s.matcher = hostmatcher.NewMatcher(noProxy)
-	s.facts = capture.Facts{
-		NoProxy:    noProxy,
-		FakeRanges: dns.FakeRanges(conf.DNS.FakeIP),
-		IP:         conf.IP,
-	}
-	if conf.TUN.Enabled {
-		s.facts.TUNHosts = capture.TUNAddressHosts(conf.TUN.Addresses)
-	}
+	s.facts = sections.CaptureFacts(conf, noProxy)
 	// The hosts of the hops are those this machine dials, and so resolves, itself. The ranges validated: none is refused.
 	s.facts.FakeRanges, _ = a.fake.Configure(s.facts.FakeRanges, dns.FakeFilter(conf.DNS.FakeIP, slices.Concat(noproxy.Domains(noProxy), sections.ProxyHosts(conf))))
 	s.fakePools = a.fake.Replaced()

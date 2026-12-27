@@ -12,3 +12,6 @@ func rename(from, to string) error {
 func Read(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
+
+// Remove removes the file at path.
+func Remove(path string) error { return os.Remove(path) }

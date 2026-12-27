@@ -6,10 +6,11 @@
 // which a reload reads again with those it names, and, where the configuration serves them, by its metrics and its REST API, which
 // package client asks. A program that runs it in a
 // process of its own is asked to reload by package reload.
+// Package atomicfile writes the files both read, such as the configuration.
 //
 // The configuration file is a config.Config, which package config has other programs read and compose, and Validate checks.
 //
-// This package, config, client and reload are the ones for other programs. Those below internal are the features of the configuration, each a
+// This package, config, client, reload and atomicfile are the ones for other programs. Those below internal are the features of the configuration, each a
 // package that knows no other one, what they share, package sections, which checks them as a whole, and package engine,
 // which has them run together. The tests of this package check that.
 package bored
