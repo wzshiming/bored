@@ -4,7 +4,10 @@ import (
 	"errors"
 	"io"
 	"net"
+	"reflect"
 	"sync"
+
+	"github.com/wzshiming/cmux"
 )
 
 const (
@@ -32,9 +35,12 @@ const maxWrappers = 16
 
 // unwrap is what v, a reader or writer, reads from or writes to below the conns that count it and the wrappers that pass
 // their reads, writes and copies on, as their method RelayConn() net.Conn tells, and those conns: a conn of a chain is
-// counted for its rule and for its hop. What is below is a socket often, which a copy can splice.
+// counted for its rule and for its hop. What is below is a socket often, which a copy can splice. The conn a proxy
+// listener told the protocol of by its first bytes, see package cmux, writes to what is below it, and reads from it once
+// those bytes were read again.
 func unwrap[T any](v T) (counted conns, inner T) {
 	inner = v
+	_, writes := any(&inner).(*io.Writer)
 	for range maxWrappers {
 		var next net.Conn
 		var count *conn
@@ -45,6 +51,11 @@ func unwrap[T any](v T) (counted conns, inner T) {
 			count, next = c.conn, c.conn.Conn
 		case interface{ RelayConn() net.Conn }:
 			next = c.RelayConn()
+		case net.Conn:
+			// Another type, as a conn that is none of cmux is returned as it is.
+			if conn, unread := cmux.UnwrapUnreadConn(c); reflect.TypeOf(conn) != reflect.TypeOf(c) && (writes || len(unread) == 0) {
+				next = conn
+			}
 		}
 		below, ok := next.(T)
 		if !ok {

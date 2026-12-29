@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/wzshiming/cmux"
 )
 
 // tcpPair is two TCP conns of one loopback connection: the dialed one and the accepted one.
@@ -391,6 +393,17 @@ func TestUnwrap(t *testing.T) {
 	hidden := onlyReader{rule}
 	got, reader = unwrap(io.Reader(hidden))
 	check("hidden", got, reader, nil, hidden)
+
+	told := cmux.UnreadConn(rule, []byte("ab"))
+	got, writer = unwrap(io.Writer(told))
+	check("told writer", got, writer, conns{rule, hop}, socket)
+	got, reader = unwrap(io.Reader(told))
+	check("told reader", got, reader, nil, told)
+	if _, err := io.ReadFull(told, make([]byte, 2)); err != nil {
+		t.Fatal(err)
+	}
+	got, reader = unwrap(io.Reader(told))
+	check("told reader read", got, reader, conns{rule, hop}, socket)
 }
 
 // TestConnCopyCountsEveryConn copies between conns wrapped more than once, in bulk and in small pieces, and checks that
