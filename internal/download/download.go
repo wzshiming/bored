@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -355,6 +356,10 @@ func (m *Manager) run(ctx context.Context, j *job) {
 		}
 		j.begin()
 		changed, err := m.fetch(ctx, j)
+		if failed, ok := errors.AsType[*url.Error](err); ok {
+			// It tells the URL, maybe one it was redirected to.
+			failed.URL = withoutSecrets(failed.URL)
+		}
 		if ctx.Err() != nil {
 			return
 		}
@@ -362,13 +367,13 @@ func (m *Manager) run(ctx context.Context, j *job) {
 		changed = changed && m.options.Changed != nil
 		read := j.end(now, changed, err)
 		if err != nil {
-			log.Error(err, "Download", "url", j.target.URL, "way", j.target.Way)
+			log.Error(err, "Download", "url", withoutSecrets(j.target.URL), "way", j.target.Way)
 			next = now.Add(m.wait(failures, j.target.Interval))
 			failures++
 			continue
 		}
 		failures, next = 0, now.Add(j.target.Interval)
-		log.Info("Download", "url", j.target.URL, "way", j.target.Way, "changed", changed)
+		log.Info("Download", "url", withoutSecrets(j.target.URL), "way", j.target.Way, "changed", changed)
 		if changed {
 			m.options.Changed(read)
 		}
@@ -416,7 +421,7 @@ func (m *Manager) fetch(ctx context.Context, j *job) (changed bool, err error) {
 		return false, writeMeta(j.target.File, kept)
 	}
 	if response.StatusCode != http.StatusOK {
-		return false, fmt.Errorf("unexpected status %s for %s", response.Status, j.target.URL)
+		return false, fmt.Errorf("unexpected status %s for %s", response.Status, withoutSecrets(j.target.URL))
 	}
 	if err := j.keep(response.Body); err != nil {
 		return false, err
@@ -442,7 +447,7 @@ func (j *job) keep(body io.Reader) error {
 		return err
 	}
 	if written > j.target.MaxSize {
-		return fmt.Errorf("%s is longer than %d bytes", j.target.URL, j.target.MaxSize)
+		return fmt.Errorf("%s is longer than %d bytes", withoutSecrets(j.target.URL), j.target.MaxSize)
 	}
 	if err := j.check(tmp.Name()); err != nil {
 		return err
