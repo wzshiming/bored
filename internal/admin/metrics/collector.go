@@ -2,7 +2,9 @@ package metrics
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -12,7 +14,11 @@ import (
 
 type collector struct {
 	registry *Registry
+	// wanted tells whether a metric whose name begins with a prefix, that of a level, is asked for; nil for all.
+	wanted func(prefix string) bool
 }
+
+func (c *collector) wants(prefix string) bool { return c.wanted == nil || c.wanted(prefix) }
 
 type counterDescs struct {
 	bytes         *prometheus.Desc
@@ -49,11 +55,28 @@ func NewCollector(r *Registry) prometheus.Collector {
 }
 
 // NewHandler serves the metrics of r and of others, with the Go runtime and process metrics, in the Prometheus format.
+// Those a query names by name[] alone are served to it, and of the hops, the targets and the routes, which may be very
+// many, only the levels it names one of are collected.
 func NewHandler(r *Registry, others ...prometheus.Collector) http.Handler {
-	reg := prometheus.NewRegistry()
-	reg.MustRegister(NewCollector(r), collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
-	reg.MustRegister(others...)
-	return promhttp.HandlerFor(reg, promhttp.HandlerOpts{})
+	rest := prometheus.NewRegistry()
+	rest.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
+	rest.MustRegister(others...)
+	handler := func(c *collector) http.Handler {
+		reg := prometheus.NewRegistry()
+		reg.MustRegister(c)
+		return promhttp.HandlerFor(prometheus.Gatherers{reg, rest}, promhttp.HandlerOpts{})
+	}
+	whole := handler(&collector{registry: r})
+	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		names := request.URL.Query()["name[]"]
+		if len(names) == 0 {
+			whole.ServeHTTP(w, request)
+			return
+		}
+		handler(&collector{registry: r, wanted: func(prefix string) bool {
+			return slices.ContainsFunc(names, func(name string) bool { return strings.HasPrefix(name, prefix) })
+		}}).ServeHTTP(w, request)
+	})
 }
 
 func newCounterDescs(level string, labels []string) counterDescs {
@@ -95,23 +118,30 @@ func (c *collector) Describe(ch chan<- *prometheus.Desc) {
 func (c *collector) Collect(ch chan<- prometheus.Metric) {
 	c.registry.mu.RLock()
 	defer c.registry.mu.RUnlock()
+	hops, targets, routes := c.wants("bored_hop_"), c.wants("bored_target_"), c.wants("bored_route_")
 	ch <- prometheus.MustNewConstMetric(resetTimestamp, prometheus.GaugeValue,
 		float64(c.registry.since.UnixNano())/float64(time.Second))
 	for _, name := range c.registry.order {
 		rule := c.registry.rules[name]
 		ruleDescs.collect(ch, rule.count, name)
 		ch <- prometheus.MustNewConstMetric(targetsEvicted, prometheus.CounterValue, float64(rule.targetsEvicted), name)
-		for _, role := range []Role{Listen, Forward} {
-			collectWay(ch, name, role, rule.ways[role])
-		}
-		for key, target := range rule.targets {
-			targetDescs.collect(ch, target.counter, name, key.network, key.address, key.via)
-			if host := target.name(&c.registry.hosts, key.address); host != "" {
-				ch <- prometheus.MustNewConstMetric(targetInfo, prometheus.GaugeValue, 1, name, key.network, key.address, key.via, host)
+		if hops {
+			for _, role := range []Role{Listen, Forward} {
+				collectWay(ch, name, role, rule.ways[role])
 			}
 		}
-		for path, count := range rule.routes {
-			routeDescs.collect(ch, count, name, path)
+		if targets {
+			for key, target := range rule.targets {
+				targetDescs.collect(ch, target.counter, name, key.network, key.address, key.via)
+				if host := target.name(&c.registry.hosts, key.address); host != "" {
+					ch <- prometheus.MustNewConstMetric(targetInfo, prometheus.GaugeValue, 1, name, key.network, key.address, key.via, host)
+				}
+			}
+		}
+		if routes {
+			for path, count := range rule.routes {
+				routeDescs.collect(ch, count, name, path)
+			}
 		}
 	}
 }

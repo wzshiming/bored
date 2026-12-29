@@ -7,9 +7,11 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,6 +20,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/wzshiming/bored/internal/lib/entry"
 	"github.com/wzshiming/bridge"
 )
 
@@ -219,6 +222,55 @@ func TestCollectorHandler(t *testing.T) {
 	for _, family := range families {
 		if strings.HasPrefix(family.GetName(), "bored_") {
 			t.Fatalf("collector registered globally: %s", family.GetName())
+		}
+	}
+}
+
+// TestCollectorHandlerByName asks for some metrics by name, which are what a whole scrape has of them, and collects no
+// level that none of them is of.
+func TestCollectorHandlerByName(t *testing.T) {
+	registry := collectorRegistry(t)
+	handler := NewHandler(registry, NewStateCollector(State{
+		Rules:  func() []entry.Rule { return []entry.Rule{{Name: "a"}} },
+		Reload: func() (bool, time.Time) { return false, time.Time{} },
+	}))
+	scrape := func(names ...string) []string {
+		t.Helper()
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/metrics?"+url.Values{"name[]": names}.Encode(), nil))
+		if response.Code != http.StatusOK {
+			t.Fatalf("status = %d: %s", response.Code, response.Body.String())
+		}
+		var lines []string
+		for line := range strings.Lines(response.Body.String()) {
+			if !strings.HasPrefix(line, "#") {
+				lines = append(lines, line)
+			}
+		}
+		return lines
+	}
+	whole := scrape()
+	for _, names := range [][]string{
+		{"bored_rule_bytes_total"}, {"bored_rule_info", "bored_rule_connections_total", "bored_stats_reset_timestamp_seconds"},
+		{"bored_hop_bytes_total"}, {"bored_hop_info"}, {"bored_target_bytes_total"}, {"bored_route_connections_total", "bored_hop_dials_total"},
+	} {
+		var want []string
+		for _, line := range whole {
+			if slices.ContainsFunc(names, func(name string) bool { return strings.HasPrefix(line, name+"{") || strings.HasPrefix(line, name+" ") }) {
+				want = append(want, line)
+			}
+		}
+		if got := scrape(names...); !slices.Equal(got, want) {
+			t.Errorf("%v: got %q, want %q", names, got, want)
+		}
+	}
+
+	metrics := make(chan prometheus.Metric, 1000)
+	(&collector{registry: registry, wanted: func(prefix string) bool { return prefix == "bored_hop_" }}).Collect(metrics)
+	close(metrics)
+	for metric := range metrics {
+		if desc := metric.Desc().String(); strings.Contains(desc, `"bored_target_`) || strings.Contains(desc, `"bored_route_`) {
+			t.Errorf("collected %s, which was not asked for", desc)
 		}
 	}
 }
