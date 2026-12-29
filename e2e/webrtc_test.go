@@ -305,6 +305,9 @@ func ttE2EGatherWebRTC(t *testing.T, chrome string, page *ttE2EWebRTCServer, stu
 	args := []string{
 		"--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
 		"--disable-background-networking", "--disable-component-update", "--disable-sync",
+		// Windows has Chrome look for a proxy by itself (WPAD) before it loads even a page of loopback: the proxy of the
+		// way answers the name wpad with an address nothing serves, and each try to connect to it takes 21s to fail.
+		"--no-proxy-server",
 		// The host candidates show the addresses Chrome binds rather than mDNS names, for the log.
 		"--disable-features=WebRtcHideLocalIpsWithMdns",
 		"--user-data-dir=" + profile,

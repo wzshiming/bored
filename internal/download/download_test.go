@@ -150,7 +150,7 @@ func TestManagerDownloadsKeepsAndRefreshes(t *testing.T) {
 
 			// Asked again, a server that tells what it serves did not change sends nothing, and nothing is read again.
 			makeDue(t, m, plan)
-			eventually(t, "the refresh", func() bool { return m.Status("l")[0].Updated.After(first.Updated) && loaded(m)() })
+			eventually(t, "the refresh", loaded(m))
 			wantFull, wantNot := 1, 1
 			if !test.etag && !test.lastModified {
 				wantFull, wantNot = 2, 0
@@ -225,9 +225,15 @@ func TestManagerLoadsUntilAllIsRead(t *testing.T) {
 	m.Configure(listing(target(t.TempDir(), s.URL)))
 	first := <-reads
 	// Asked again, the server tells that nothing changed, while the file is unread.
-	updated := m.Status("l")[0].Updated
+	// Updated does not tell that it did: the clock of Windows may read the same after both downloads.
 	m.Refresh("l")
-	eventually(t, "the refresh", func() bool { return m.Status("l")[0].Updated.After(updated) })
+	m.mu.Lock()
+	j := m.jobs[m.plan.Groups["l"][0].File]
+	m.mu.Unlock()
+	eventually(t, "the refresh", func() bool { return !j.underWay() })
+	if full, not := s.counts(); full != 1 || not != 1 {
+		t.Fatalf("%d downloads, %d unchanged, want one of each", full, not)
+	}
 	if !m.Status("l")[0].Loading {
 		t.Error("it loads no more, with its file unread")
 	}
